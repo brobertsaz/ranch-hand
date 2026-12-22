@@ -6,7 +6,7 @@
 <title>Ranch Hand: pin sick cattle, fences and water, even with no signal</title>
 <meta name="description" content="Mark it once, anyone can find it. Pin a sick cow, a stuck float or a broken fence with no signal; the next hand rides straight to it and the owner sees what's still open.">
 <link rel="canonical" href="https://getranchhand.com/">
-<meta name="theme-color" content="#101713">
+<meta name="theme-color" content="#C8CBD2">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ranch Hand">
 <meta property="og:url" content="https://getranchhand.com/">
@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://getranchhand.com/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A black heifer standing in tall grass and sagebrush at dusk">
+<meta property="og:image:alt" content="The view between a horse's ears, following another rider up a grass trail in the Nebraska Sandhills">
 <meta property="og:video" content="https://getranchhand.com/img/launch.mp4">
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="720">
@@ -26,490 +26,417 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&family=Nanum+Pen+Script&display=swap">
 <style>
-/* Layout: a pine-dark hero holding the app itself (phone on an aerial map), then canvas-colored sections that read like the app's own cards, a pine "Take me there" band, and the sign-up form last.
-   Colors and type come from mobile/src/theme.ts so the site and the app look like one product. */
+/* A rancher's red pocket calving book, opened in daylight: green ledger pages, red covers, pen entries, and photos from the week the idea came from.
+   One light theme on purpose; it gets read outdoors. Red is the cover and the pin, nothing else. Mustard is only ever an ear tag. */
 :root {
-  --pine: #101713;
-  --pine-soft: #1A241E;
-  --on-pine: #F5EFE0;
-  --on-pine-muted: rgba(245, 239, 224, 0.72);
-  --pine-line: rgba(245, 239, 224, 0.14);
-  --bg: #F5EFE0;
-  --bg-deep: #E9DFCA;
-  --surface: #FFFDF7;
-  --ink: #171B18;
-  --muted: #555C54;
-  --line: rgba(23, 27, 24, 0.16);
-  /* Input and choice outlines: 3:1 against every light surface, unlike --line */
-  --field-line: #7A8077;
-  --trail: #CF4A2E;
-  --trail-dark: #B83F26;
-  --harvest: #E3A33B;
-  --creek: #3D8EA3;
-  --sky: #244C57;
-  --leather: #9C5A2D;
-  --synced: #4E8A5B;
-  --focus: #FFB18F;
-  --error: #A72920;
-  /* Pin colors from the app; they stay put in dark mode so the white icons keep their contrast */
-  --pin-fence: #9C5A2D;
-  --pin-gate: #244C57;
-  --pin-other: #697068;
-  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+  --ledger: #D5E4CD;
+  --page: #EEF4E8;
+  --rule: #A3C2AE;
+  --ink: #14201A;
+  --ink-2: #3D4C43;
+  --pen: #1F3A7A;
+  --cover: #9F2A1D;
+  --cover-deep: #7F1F14;
+  --on-cover: #FBEFE6;
+  --on-cover-2: #F6D5C9;
+  --sky: #C8CBD2;
+  --field: #63736A;
+  --error: #96210F;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --hand: "Nanum Pen Script", "Bradley Hand", "Segoe Print", cursive;
 }
-/* Dark sections sit a step above the pine hero and band, so the page doesn't run together into one black */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #1E2822; --bg-deep: #26312A; --surface: #2C3831; --ink: #EEE8D9; --muted: #B3BAB0;
-    --line: rgba(245, 239, 224, 0.16); --field-line: #828C83; --sky: #7FB3C0; --leather: #D49A6A; --error: #F08C7E;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #1E2822; --bg-deep: #26312A; --surface: #2C3831; --ink: #EEE8D9; --muted: #B3BAB0;
-  --line: rgba(245, 239, 224, 0.16); --field-line: #828C83; --sky: #7FB3C0; --leather: #D49A6A; --error: #F08C7E;
-  color-scheme: dark;
-}
-
 * { box-sizing: border-box; }
-/* Classes like .thanks set display, which would otherwise beat the hidden attribute */
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 18px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
-p { margin: 0; text-wrap: pretty; }
-::selection { background: var(--harvest); color: #101713; }
-h1, h2, h3 { margin: 0; font-family: var(--font-display); text-transform: uppercase; line-height: 0.95; text-wrap: balance; letter-spacing: 0.005em; }
-h1 { font-size: clamp(3.2rem, 8vw, 5.8rem); font-weight: 900; }
-h2 { font-size: clamp(2.3rem, 5.2vw, 3.6rem); font-weight: 800; }
-h3 { font-size: 1.55rem; font-weight: 800; line-height: 1; }
-a { color: inherit; }
-.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.94rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.lede { font-size: 1.22rem; color: var(--muted); max-width: 36ch; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.125rem/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, dl, dd, ol, ul, figure { margin: 0; padding: 0; }
+p { text-wrap: pretty; }
+img, video { display: block; max-width: 100%; }
+::selection { background: var(--ink); color: var(--page); }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; text-wrap: balance; letter-spacing: -0.005em; }
+h1 { font-size: clamp(3.1rem, 6.3vw, 5.8rem); line-height: 0.93; }
+h2 { font-size: clamp(2.4rem, 4.8vw, 3.9rem); line-height: 0.98; }
+h3 { font-size: 1.6rem; line-height: 1.1; font-weight: 700; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--cover); }
+.wrap { max-width: 1180px; margin-inline: auto; padding-inline: 24px; }
+.say { margin-top: 20px; max-width: 56ch; font-size: 1.2rem; color: var(--ink-2); }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; border-radius: 3px; }
+.cover :focus-visible { outline-color: #fff; }
 
-.btn { appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 26px; border-radius: 8px; background: var(--trail-dark); color: #fff; font: 600 1.05rem var(--font-body); text-decoration: none; transition: background 160ms, transform 160ms; }
-/* Hover goes darker, not lighter: white on --trail is only 4.49:1 */
-.btn:hover { background: #A3361F; }
+.btn { appearance: none; border: 0; cursor: pointer; min-height: 56px; padding: 0 28px; border-radius: 6px; background: var(--ink); color: #fff; font: 600 1.1rem var(--body); transition: background 160ms; }
+.btn:hover { background: #2C3F35; }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { cursor: progress; opacity: 0.75; }
-
-/* ---------- Hero (always pine, like the app's chrome) ---------- */
-.hero { position: relative; background: var(--pine); color: var(--on-pine); overflow: hidden; isolation: isolate; }
-.hero canvas.topo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.9; }
-.hero .eyebrow { color: var(--harvest); }
-.hero .lede { color: var(--on-pine-muted); }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 22px; }
-.brand { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 900; font-size: 1.7rem; text-transform: uppercase; letter-spacing: 0.02em; text-decoration: none; }
-.brand svg { width: 34px; height: 36px; flex: none; }
-.top .link { font-weight: 600; text-decoration: none; padding: 10px 0; border-bottom: 2px solid var(--harvest); }
-
-.hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 56px; align-items: center; padding-block: 36px 88px; }
-.hero-grid > * { min-width: 0; }
-.hero h1 { margin-top: 18px; }
-.hero h1 .tag { color: var(--harvest); }
-.hero .lede { margin-top: 24px; }
-/* Step 1 of signing up: only an email, right under the pitch */
-.quick { display: grid; gap: 8px; max-width: 520px; margin-top: 34px; }
-.quick label { color: var(--on-pine); }
-.quick-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.quick-row input { flex: 1 1 220px; width: auto; background: #F5EFE0; color: #171B18; border-color: transparent; }
-.quick-row input::placeholder { color: #555C54; }
-.quick-row .btn { flex: 0 0 auto; }
-.quick .error { color: #F08C7E; }
-.quick-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
-.quick-phone legend { float: left; width: 100%; margin: 0 0 2px; font-size: 1rem; font-weight: 500; color: var(--on-pine-muted); }
-.quick-phone legend span { font-weight: 400; }
-.quick-phone label { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--pine-line); color: var(--on-pine); font-size: 1rem; font-weight: 500; cursor: pointer; }
-.quick-phone input { position: absolute; opacity: 0; pointer-events: none; }
-.quick-phone label:has(input:checked) { background: var(--harvest); color: #101713; box-shadow: none; }
-.quick-phone label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
-.quick-thanks { display: grid; gap: 6px; max-width: 520px; margin-top: 34px; padding: 18px 20px; border-radius: 12px; background: var(--pine-soft); box-shadow: inset 0 0 0 1px var(--pine-line); }
-.quick-thanks a { color: var(--harvest); font-weight: 600; }
-.hero .note { font-size: 1rem; color: var(--on-pine-muted); margin-top: 14px; max-width: 48ch; }
-.proof { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--pine-line); font-size: 1rem; color: var(--on-pine-muted); }
-.proof b { color: var(--on-pine); font-weight: 600; }
-
-/* Phone: a copy of the app's map screen (MapScreen.tsx, Pin.tsx, TabBar.tsx) */
-.stage { position: relative; display: flex; justify-content: center; }
-.phone { position: relative; width: min(330px, 100%); aspect-ratio: 330 / 712; border-radius: 46px; background: #050806; padding: 10px; box-shadow: 0 40px 80px -30px rgba(0,0,0,0.8), inset 0 0 0 1.5px rgba(245,239,224,0.18); }
-.screen { position: relative; width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: #F3F1EA; color: #171B18; font-family: var(--font-body); }
-img.screen { display: block; object-fit: cover; background: #0B100D; }
-
-/* Floating Take me there, like GuideScreen.tsx */
-.compass { position: absolute; left: -6%; top: 30%; width: 150px; background: var(--pine-soft); color: var(--on-pine); border-radius: 18px; padding: 14px 12px 12px; display: grid; justify-items: center; gap: 4px; box-shadow: 0 24px 50px -20px rgba(0,0,0,0.8), inset 0 0 0 1px var(--pine-line); }
-.compass .ring { width: 86px; height: 86px; border-radius: 50%; background: var(--pine); display: grid; place-items: center; }
-.compass .needle { width: 58px; height: 58px; transform: rotate(38deg); }
-.compass .dist { font-family: var(--font-display); font-weight: 900; font-size: 2.1rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.compass .to { font-size: 0.7rem; font-weight: 600; text-align: center; }
-
-/* ---------- Sections ---------- */
-section { padding-block: 104px; }
-section + section { border-top: 1px solid var(--line); }
-.sec-head { display: grid; gap: 14px; max-width: 760px; }
-.sec-head .lede { max-width: 54ch; }
-
-/* Pasture to crew: a real sequence */
-.flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 52px; }
-.flow li { list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 26px 24px 28px; display: grid; gap: 12px; align-content: start; min-width: 0; }
-.flow ol { margin: 0; padding: 0; display: contents; }
-.flow .n { display: flex; align-items: center; gap: 10px; font: 500 0.94rem var(--font-mono); color: var(--muted); }
-.flow p { color: var(--muted); }
-.flow .time { font-family: var(--font-display); font-weight: 900; font-size: 3rem; line-height: 0.9; font-variant-numeric: tabular-nums; }
-.flow .time small { font-size: 1.2rem; font-weight: 800; margin-left: 4px; }
-
-/* Places that remember */
-.split { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 64px; align-items: center; }
-.split > * { min-width: 0; }
-.film { width: min(360px, 100%); aspect-ratio: 9 / 16; justify-self: center; border-radius: 22px; overflow: hidden; background: #050806; box-shadow: 0 30px 60px -30px rgba(0,0,0,0.6); }
-.film video { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* The video's words are on screen; this spells them out for anyone who can't watch it */
-.film-words { margin-top: 22px; color: var(--muted); }
-.film-words summary { cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--trail); text-underline-offset: 4px; }
-.film-words p { margin-top: 10px; max-width: 54ch; }
-.kinds { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
-.kind { display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 1rem; }
-.kind i { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); flex: none; display: grid; place-items: center; color: #fff; }
-.kind i svg { width: 15px; height: 15px; }
-
-/* Take me there band */
-.band { background: var(--pine); color: var(--on-pine); border-top: 0 !important; }
-.band + section { border-top: 0; }
-.band .eyebrow { color: var(--harvest); }
-.band .lede { color: var(--on-pine-muted); }
-.band .split { grid-template-columns: 1fr 1fr; }
-.facts { display: grid; gap: 18px; margin-top: 34px; padding: 0; list-style: none; }
-.facts li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; color: var(--on-pine-muted); }
-.facts li::before { content: ""; width: 12px; height: 12px; margin-top: 8px; border-radius: 50%; border: 2px solid var(--harvest); }
-.facts b { color: var(--on-pine); font-weight: 600; }
-
-/* Built for the work: specs */
-.specs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 52px; border-top: 2px solid var(--ink); }
-.spec { padding: 24px 22px 6px 0; display: grid; gap: 10px; align-content: start; min-width: 0; }
-.spec + .spec { padding-left: 22px; border-left: 1px solid var(--line); }
-.spec .big { font-family: var(--font-display); font-weight: 900; font-size: 3.4rem; line-height: 0.85; font-variant-numeric: tabular-nums; }
-.spec .big small { font-size: 1.3rem; font-weight: 800; margin-left: 4px; }
-.spec h3 { font-size: 1.2rem; }
-.spec p { color: var(--muted); font-size: 1rem; }
-
-/* Coming next */
-.next { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; background: var(--surface); border: 1.5px dashed var(--line); border-radius: 16px; padding: 30px; margin-top: 64px; }
-.next > * { min-width: 0; }
-.next .chip { font: 500 0.9rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; background: var(--harvest); color: #171B18; padding: 6px 10px; border-radius: 6px; white-space: nowrap; justify-self: start; }
-.next p { color: var(--muted); margin-top: 8px; max-width: 62ch; }
-.next a, .who p a { color: var(--ink); text-decoration-color: var(--trail); text-underline-offset: 3px; }
-
-/* Who's building this + join */
-.who { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: start; }
-.who > * { min-width: 0; }
-.mono { width: 112px; height: 112px; border-radius: 50%; background: var(--pine); border: 2px solid var(--harvest); color: var(--harvest); display: grid; place-items: center; font: 900 2.6rem/1 var(--font-display); letter-spacing: 0.02em; }
-.who p { color: var(--muted); max-width: 60ch; margin-top: 14px; }
-.who .mail { display: inline-block; margin-top: 22px; font: 600 1.15rem var(--font-body); color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--trail); padding-bottom: 2px; }
-.who .mail:hover { color: var(--trail-dark); }
-footer.site a { color: var(--on-pine); }
-
-.join { background: var(--bg-deep); }
-.join-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 56px; align-items: start; }
-.join-grid > * { min-width: 0; }
-.join .lede { margin-top: 16px; }
-.join .price { margin-top: 18px; max-width: 44ch; padding-top: 18px; border-top: 1px solid var(--line); }
-.join .price b { font-weight: 600; }
-#waitlist { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 28px; }
-.row { display: grid; gap: 7px; min-width: 0; }
-.row.full { grid-column: 1 / -1; }
-label, legend { font-weight: 600; font-size: 1rem; }
-input, select { width: 100%; min-height: 56px; padding: 0 14px; font: 400 1.05rem var(--font-body); color: var(--ink); background: var(--bg); border: 1.5px solid var(--field-line); border-radius: 8px; caret-color: var(--trail-dark); }
-input::placeholder { color: var(--muted); opacity: 1; }
-input:focus, select:focus { border-color: var(--sky); }
+label, legend { font-weight: 600; font-size: 1.05rem; }
+input, select { width: 100%; min-height: 56px; padding: 0 14px; font: 400 1.1rem var(--body); color: var(--ink); background-color: #fff; border: 1.5px solid var(--field); border-radius: 6px; caret-color: var(--cover); }
+input::placeholder { color: #5B675F; opacity: 1; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 8px; }
-/* Three across at every width: tap targets that fill like the hero's phone pills */
-.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.choice { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 56px; padding: 4px 8px; border: 1.5px solid var(--field-line); border-radius: 8px; background: var(--bg); font-weight: 500; line-height: 1.2; cursor: pointer; }
-.choice input { position: absolute; opacity: 0; pointer-events: none; }
-.choice:has(input:checked) { background: var(--trail-dark); border-color: var(--trail-dark); color: #fff; font-weight: 600; }
-.choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
-.form-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
-.form-foot .btn { flex: 0 0 auto; }
-.fine { font-size: 1rem; color: var(--muted); }
-.error { color: var(--error); font-weight: 500; font-size: 1rem; }
-.error a { color: inherit; font-weight: 600; }
-.thanks { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 32px 28px; display: grid; gap: 10px; }
-.thanks .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--synced); }
-.thanks.saved .dot { background: var(--harvest); }
+
+/* ---------- Opening: between the horse's ears ---------- */
+.open { --img-w: max(100vw, 1100px); position: relative; overflow: hidden; background: var(--sky); height: clamp(540px, calc(130px + 42vw), 84svh); isolation: isolate; }
+.ride { position: absolute; z-index: -1; top: 124px; left: 50%; width: var(--img-w); transform: translateX(-50%); }
+.ride img { width: 100%; height: auto; -webkit-mask-image: linear-gradient(transparent, #000 16%); mask-image: linear-gradient(transparent, #000 16%); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 1.6rem/1 var(--display); text-decoration: none; }
+.brand svg { width: 32px; height: 34px; flex: none; }
+.top .link { font-weight: 600; padding: 10px 0; }
+.open h1 { max-width: 13.5em; margin-top: clamp(8px, 1vw, 16px); }
+.hello { font-weight: 600; margin-top: 4px; }
+
+/* The pin she left behind, drawn like the app's own */
+.pin { position: absolute; left: 74%; top: 31%; display: flex; align-items: center; gap: 10px; transform: translate(-28px, -100%); }
+.pin i { position: relative; width: 56px; height: 56px; border-radius: 50%; background: #CF4A2E; border: 4px solid #fff; color: #fff; display: grid; place-items: center; box-shadow: 0 8px 18px -4px rgba(20, 32, 26, 0.55); flex: none; }
+.pin i::after { content: ""; position: absolute; top: calc(100% + 2px); left: 50%; translate: -50% 0; border: 8px solid transparent; border-top: 11px solid #fff; border-bottom: 0; }
+.pin svg { width: 30px; height: 30px; }
+.pin b { font-weight: inherit; }
+.pin span { background: var(--ink); color: #fff; padding: 7px 12px 8px; border-radius: 6px; font: 700 1.3rem/1.05 var(--display); white-space: nowrap; }
+
+/* ---------- Covers: red book cloth ---------- */
+.cover { background: var(--cover); color: var(--on-cover); }
+.start { display: grid; grid-template-columns: 1fr 1.05fr; gap: 28px 64px; padding-block: 38px 44px; align-items: start; }
+.start > * { min-width: 0; }
+.pitch { font-size: 1.32rem; line-height: 1.45; max-width: 40ch; }
+.terms { margin-top: 14px; color: var(--on-cover-2); max-width: 46ch; }
+.quick { display: grid; gap: 10px; }
+.quick-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.quick-row input { flex: 1 1 220px; width: auto; border-color: transparent; }
+.quick-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
+.quick-phone legend { float: left; margin: 0; font-weight: 400; color: var(--on-cover-2); }
+.quick-phone label { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 500; cursor: pointer; }
+input[type="radio"] { appearance: none; width: 22px; min-height: 22px; height: 22px; padding: 0; margin: 0; flex: none; border-radius: 50%; border: 2px solid currentColor; color: inherit; background: transparent; cursor: pointer; }
+input[type="radio"]:checked { background: radial-gradient(circle, currentColor 0 5px, transparent 5.8px); }
+.quick-thanks { display: grid; gap: 8px; font-size: 1.15rem; }
+.quick-thanks b { font: 800 2.2rem/1 var(--display); }
+.cover a { text-decoration-color: currentColor; }
+.cover .error { color: #fff; }
+.error { color: var(--error); font-weight: 600; }
+
+/* ---------- The ledger page ---------- */
+.ledger { background: var(--ledger); padding-block: 104px 112px; }
+.spread { display: grid; grid-template-columns: 1fr 340px; gap: 64px; margin-top: 52px; align-items: start; }
+.spread > * { min-width: 0; }
+.log { list-style: none; border-top: 2px solid var(--ink); }
+.log li { display: grid; grid-template-columns: 6.2rem 1fr; border-bottom: 1px solid var(--rule); }
+.log time { padding: 22px 0; font: 700 1.45rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.log div { padding: 16px 0 22px 24px; border-left: 1px solid #C4796C; }
+.pen { font: 400 2.3rem/1.02 var(--hand); color: var(--pen); }
+.log div p + p { margin-top: 6px; max-width: 54ch; color: var(--ink-2); }
+.tipped { position: sticky; top: 28px; }
+.tipped img { width: 100%; height: auto; border: 8px solid #fff; box-shadow: 0 14px 28px -14px rgba(20, 32, 26, 0.5); }
+figcaption { margin-top: 12px; font-size: 1rem; line-height: 1.45; color: var(--ink-2); }
+
+/* ---------- Follow the arrow ---------- */
+.follow { position: relative; background: var(--page); }
+.follow .photo { width: 100%; height: clamp(300px, 46vw, 640px); object-fit: cover; object-position: 50% 40%; }
+.follow .wrap { display: grid; grid-template-columns: 300px 1fr 1fr; gap: 28px 52px; padding-bottom: 112px; align-items: start; }
+.follow .phone { margin-top: -240px; }
+.follow h2, .follow .way { margin-top: 52px; }
+.follow h2 { grid-column: 2 / -1; }
+.follow .phone { grid-row: 1 / span 2; }
+.follow .way { margin-top: 0; }
+.way p { margin-top: 10px; color: var(--ink-2); max-width: 42ch; }
+.phone { width: 300px; max-width: 100%; border-radius: 40px; padding: 8px; background: #050806; box-shadow: 0 34px 60px -28px rgba(20, 32, 26, 0.75); }
+.phone img { width: 100%; height: auto; border-radius: 33px; }
+
+/* ---------- Film ---------- */
+.film { background: var(--ink); color: var(--page); }
+.film .wrap { display: grid; grid-template-columns: 1fr 320px; gap: 72px; align-items: center; padding-block: 88px; }
+.film .wrap > * { min-width: 0; }
+.film .say { color: #C3D0C6; }
+.film video { width: 320px; max-width: 100%; aspect-ratio: 9 / 16; height: auto; object-fit: cover; border-radius: 10px; background: #050806; justify-self: end; }
+.film details { margin-top: 24px; }
+.film summary { cursor: pointer; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; }
+.film details p { margin-top: 8px; max-width: 58ch; color: #C3D0C6; }
+.film :focus-visible { outline-color: #fff; }
+
+/* ---------- The owner's page ---------- */
+.owner { padding-block: 112px 104px; }
+.owner .wrap { display: grid; grid-template-columns: 1fr 300px; gap: 40px 96px; align-items: center; }
+.owner .wrap > * { min-width: 0; }
+.kinds { list-style: none; margin-top: 36px; border-top: 2px solid var(--ink); }
+.kinds li { display: grid; grid-template-columns: 34px 9rem 1fr; gap: 16px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.kinds svg { width: 34px; height: 34px; padding: 6px; border-radius: 50%; color: #fff; }
+.kinds b { font: 700 1.4rem/1.1 var(--display); }
+.kinds .pen { font-size: 1.75rem; }
+
+/* ---------- Plain facts ---------- */
+.herd { width: 100%; height: clamp(260px, 38vw, 560px); object-fit: cover; object-position: 60% 45%; }
+.facts { background: var(--ledger); padding-block: 88px 104px; }
+.facts .wrap { display: grid; grid-template-columns: 0.75fr 1.25fr; gap: 40px 72px; align-items: start; }
+.facts dl { border-top: 2px solid var(--ink); }
+.facts dl div { display: grid; grid-template-columns: 11rem 1fr; gap: 6px 24px; padding: 20px 0; border-bottom: 1px solid var(--rule); }
+.facts dt { font: 700 1.5rem/1.15 var(--display); }
+.facts dd { color: var(--ink-2); max-width: 52ch; }
+
+/* ---------- Bob ---------- */
+.who { padding-block: 112px; }
+.who .wrap { display: grid; grid-template-columns: minmax(0, 400px) 1fr; gap: 72px; align-items: center; }
+.who img { width: 100%; height: auto; }
+.who .text p { margin-top: 18px; max-width: 58ch; }
+.who .mail { display: inline-block; margin-top: 24px; font-weight: 600; font-size: 1.25rem; }
+
+/* ---------- Sign up: the back cover ---------- */
+.join { padding-block: 96px 104px; }
+.join .wrap { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 48px 72px; align-items: start; }
+.join .wrap > * { min-width: 0; }
+.join .say { color: var(--on-cover); }
+.price { margin-top: 28px; list-style: none; border-top: 1px solid rgba(251, 239, 230, 0.4); max-width: 27rem; }
+.price li { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid rgba(251, 239, 230, 0.4); }
+.price b { font: 800 1.7rem/1 var(--display); white-space: nowrap; }
+.sheet { background: var(--page); color: var(--ink); padding: 32px; border-radius: 4px; }
+.sheet :focus-visible { outline-color: var(--pen); }
+.sheet .error { color: var(--error); }
+.sheet a { text-decoration-color: var(--cover); }
+#waitlist { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.row { display: grid; gap: 7px; min-width: 0; }
+.full { grid-column: 1 / -1; }
+.choices { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.choice { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; cursor: pointer; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
+.foot .fine { flex: 1 1 220px; font-size: 1rem; color: var(--ink-2); }
+.foot .error { flex-basis: 100%; }
+.thanks h3 { font-size: 2.2rem; font-weight: 800; }
+.thanks p { margin-top: 10px; }
 .thanks:focus, .quick-thanks:focus { outline: none; }
 
-footer.site { background: var(--pine); color: var(--on-pine-muted); font-size: 1rem; }
-footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; padding-block: 30px; }
-footer.site .brand { font-size: 1.3rem; color: var(--on-pine); }
-footer.site .brand svg { width: 26px; height: 28px; }
+footer { background: var(--ink); color: #C3D0C6; font-size: 1rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 32px; padding-block: 30px; }
+footer .brand { color: #fff; }
+footer a { color: #fff; text-decoration-color: currentColor; }
 
-/* ---------- Narrow screens ---------- */
 @media (max-width: 900px) {
-  .hero-grid, .split, .band .split, .join-grid { grid-template-columns: 1fr; gap: 48px; }
-  .compass { left: 0; }
+  .open { --img-w: max(100vw, 700px); }
+  .start, .spread, .film .wrap, .owner .wrap, .facts .wrap, .who .wrap, .join .wrap { grid-template-columns: 1fr; gap: 36px; }
+  .follow .wrap { grid-template-columns: 1fr; gap: 28px; padding-bottom: 80px; }
+  .follow .phone { grid-row: auto; margin: -140px auto 0; width: 250px; }
+  .follow h2 { grid-column: auto; margin-top: 16px; }
+  .tipped { position: static; order: -1; max-width: 420px; }
+  .film video { justify-self: center; }
+  .owner .phone { justify-self: center; }
+  .who img { max-width: 360px; }
 }
-@media (max-width: 680px) {
-  body { font-size: 17px; }
-  section { padding-block: 72px; }
-  .flow { grid-template-columns: 1fr; }
-  .quick-row .btn { flex: 1 1 100%; }
-  .who { grid-template-columns: 1fr; gap: 22px; }
-  .mono { width: 84px; height: 84px; font-size: 2rem; }
-  .next { grid-template-columns: 1fr; gap: 14px; padding: 24px; }
-  #waitlist { grid-template-columns: 1fr; padding: 22px; }
-  .compass { width: 124px; top: 8%; padding: 10px; }
-  .compass .ring { width: 66px; height: 66px; }
-  .compass .needle { width: 42px; height: 42px; }
-  .compass .dist { font-size: 1.7rem; }
-  .specs { grid-template-columns: 1fr; }
-  .spec, .spec + .spec { padding: 22px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 620px) {
+  body { font-size: 1.0625rem; }
+  .wrap { padding-inline: 20px; }
+  .open { --img-w: 100vw; height: min(calc(148px + 106vw), 68svh); min-height: 480px; }
+  .ride { top: 148px; }
+  .pin { left: 86%; top: 31%; }
+  .pin i { width: 46px; height: 46px; border-width: 3px; }
+  .pin svg { width: 24px; height: 24px; }
+  .pin span { font-size: 1.1rem; order: -1; }
+  .pin span b { display: none; }
+  .pin { transform: translate(-100%, -100%); margin-left: 23px; }
+  .start { padding-block: 26px 36px; gap: 22px; }
+  .pitch { font-size: 1.2rem; }
+  .quick-row .btn, .foot .btn { flex: 1 1 100%; }
+  .ledger, .facts, .who, .join, .owner { padding-block: 68px 72px; }
+  .film .wrap { padding-block: 68px; }
+  .log li { grid-template-columns: 4.4rem 1fr; }
+  .log time { font-size: 1.25rem; }
+  .log div { padding-left: 16px; }
+  .pen { font-size: 2.05rem; }
+  .kinds li { grid-template-columns: 34px 1fr; gap: 2px 14px; }
+  .kinds svg { grid-row: span 2; }
+  .kinds .pen { font-size: 1.65rem; }
+  .facts dl div { grid-template-columns: 1fr; }
+  #waitlist { grid-template-columns: 1fr; }
+  .sheet { padding: 22px; }
 }
 
-/* One orchestrated moment: the compass needle swings onto Tag 1147's bearing. */
+/* The page's one movement: the pin drops where she was last seen. */
 @media (prefers-reduced-motion: no-preference) {
-  .compass .needle { animation: swing 1600ms cubic-bezier(.3,1.4,.4,1) 600ms both; }
-  @keyframes swing { from { transform: rotate(-150deg); } to { transform: rotate(38deg); } }
+  .pin i { animation: drop 700ms cubic-bezier(.16, 1, .3, 1) 350ms backwards; }
+  .pin span { animation: show 400ms ease-out 850ms backwards; }
+  @keyframes drop { from { transform: translateY(-160px); opacity: 0; } }
+  @keyframes show { from { opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <!-- The ear-tag mark from mobile/assets/brand/mark.svg, without the number -->
+    <!-- The ear-tag mark from mobile/assets/brand/mark.svg, and the app's pin icons from mobile/src/components/Icon.tsx -->
     <symbol id="tag" viewBox="10 8 80 84">
       <path d="M44 12h12a3 3 0 0 1 3 3v12H41V15a3 3 0 0 1 3-3z" fill="#E3A33B"/>
       <path d="M27 24h46a10 10 0 0 1 10 10v31a10 10 0 0 1-10 10H60L50 89 40 75H27a10 10 0 0 1-10-10V34a10 10 0 0 1 10-10z" fill="#E3A33B"/>
       <circle cx="50" cy="19.5" r="3.4" fill="#101713"/>
       <path d="M33 39.5h4.5v21h-4.5zM42 39.5h4.5v21H42zM52 39.5h4.5v21H52zM61 39.5h4.5v21H61z" fill="#101713" opacity="0.9"/>
     </symbol>
-    <!-- Stroke icons copied from mobile/src/components/Icon.tsx; they take the color of the element using them -->
     <symbol id="i-water" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></symbol>
     <symbol id="i-gate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M20 4v16M4 8h16M4 16h16M4 16L20 8"/></symbol>
     <symbol id="i-feed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5a4.5 6.5 0 1 0 0 13 4.5 6.5 0 1 0 0-13"/><path d="M8 5.5h8a4.5 6.5 0 0 1 0 13H8"/><path d="M8 12a1.2 1.6 0 1 1 1.2 1.6 2.4 3 0 0 1-2.4-3"/></symbol>
     <symbol id="i-cow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5c0 2.5 1.5 4 4 4.8"/><path d="M19 3.5c0 2.5-1.5 4-4 4.8"/><path d="M8.2 9.6L3.5 9c.6 2 2.1 3.2 4.8 3.2"/><path d="M15.8 9.6l4.7-.6c-.6 2-2.1 3.2-4.8 3.2"/><path d="M8 8.5h8l-.9 6.4c1.1.6 1.6 1.5 1.6 2.6a2.6 2.6 0 0 1-2.6 2.6H9.9a2.6 2.6 0 0 1-2.6-2.6c0-1.1.5-2 1.6-2.6z"/><circle cx="10.6" cy="17.4" r="0.5"/><circle cx="13.4" cy="17.4" r="0.5"/></symbol>
     <symbol id="i-fence" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M2.5 8.5h19M2.5 14.5h19"/><path d="M5.5 7.5l2 2M7.5 7.5l-2 2M16.5 7.5l2 2M18.5 7.5l-2 2"/><path d="M5.5 13.5l2 2M7.5 13.5l-2 2M16.5 13.5l2 2M18.5 13.5l-2 2"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
-    <symbol id="i-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="2.2"/><circle cx="16.5" cy="7.5" r="2.2"/><circle cx="7.5" cy="16.5" r="2.2"/><circle cx="16.5" cy="16.5" r="2.2"/></symbol>
-    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
-    <symbol id="i-rides" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/></symbol>
-    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
-    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
-    <symbol id="i-crew" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 5a3 3 0 0 1 0 6M21 20c0-3-1.5-5-4-5.7"/><circle cx="9" cy="8" r="3"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
-    <symbol id="i-locate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="4"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></symbol>
-    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
-    <symbol id="i-navigate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></symbol>
   </defs>
 </svg>
 
-<div class="hero">
-  <canvas class="topo" aria-hidden="true"></canvas>
+<div class="open">
+  <div class="ride">
+    <picture>
+      <source media="(max-width: 620px)" srcset="img/ride-tall.webp" width="900" height="1364">
+      <img src="img/ride-wide.webp" width="2000" height="1267" alt="The view between a horse's ears, following another rider up a grass trail through a wide green valley." fetchpriority="high">
+    </picture>
+    <div class="pin" aria-hidden="true"><i><svg><use href="#i-cow"/></svg></i><span><b>Tag 1147, </b>0.5 mi</span></div>
+  </div>
   <div class="wrap">
     <header class="top">
       <a class="brand" href="/"><svg aria-hidden="true"><use href="#tag"/></svg>Ranch Hand</a>
       <a class="link" id="top-cta" href="#quick">Get early access</a>
     </header>
+    <p class="hello" id="hello" hidden>Welcome, Cow Tech Report readers.</p>
+    <h1>We lost two hours looking for one sick calf.</h1>
+  </div>
+</div>
 
-    <div class="hero-grid">
-      <div>
-        <p class="eyebrow" id="hero-eyebrow">For working cattle ranches</p>
-        <h1>Mark it once. <span class="tag">Anyone can find it.</span></h1>
-        <p class="lede">Out in the brush you almost have to step on a sick calf to find it again. Snap it and pin it in seconds, even with no signal. Whoever rides out next gets the photo and an arrow straight to it, and the owner sees what the crew found today and what's still open.</p>
-        <form class="quick" id="quick" novalidate>
-          <label for="quick-email">Your email</label>
-          <div class="quick-row">
-            <input id="quick-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
-            <button class="btn" type="submit">Get early access</button>
-          </div>
-          <fieldset class="quick-phone">
-            <legend>Your crew's phones <span>(optional)</span></legend>
-            <label><input type="radio" name="phone" value="iphone">iPhone</label>
-            <label><input type="radio" name="phone" value="android">Android</label>
-            <label><input type="radio" name="phone" value="both">Both</label>
-          </fieldset>
-          <span id="quick-err" class="error" role="alert" hidden></span>
-        </form>
-        <div id="quick-thanks" class="quick-thanks" role="status" tabindex="-1" hidden>
-          <b id="quick-thanks-title">You're on the list.</b>
-          <span>We'll email you when the beta opens. Got 30 seconds? <a href="#join">Tell us about your crew</a>.</span>
+<div class="cover">
+  <div class="wrap start">
+    <div>
+      <p class="pitch">Ranch Hand is a phone app for crews on horseback. Pin a sick calf, a stuck float or a down wire where you see it, with no signal. The next rider gets an arrow straight to the spot.</p>
+      <p class="terms">Free for one owner and up to three hands. For iPhone and Android.</p>
+    </div>
+    <div>
+      <form class="quick" id="quick" novalidate>
+        <label for="quick-email">Your email</label>
+        <div class="quick-row">
+          <input id="quick-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+          <button class="btn" type="submit">Get early access</button>
         </div>
-        <p class="note"><b>Free for your ranch.</b> One owner and up to three hands, free forever. For iPhone and Android. Ranches on this list get the first beta spots.</p>
-        <div class="proof">
-          <span><b>Under 10 s</b> to pin it</span>
-          <span><b>No signal</b> needed in the pasture</span>
-          <span><b>No hardware</b> to buy</span>
-        </div>
-      </div>
-
-      <div class="stage">
-        <div class="phone">
-          <img class="screen" src="img/app-map.webp" width="640" height="1428" alt="The Ranch Hand app's map at night: an aerial photo of Bob's Ranch with pins for a gate, a feed station, a water tank, a fence and a sick heifer, and a card for Tag 1147, limping and off feed, found by Cody 2 hours ago." fetchpriority="high">
-        </div>
-        <div class="compass" aria-hidden="true">
-          <div class="ring">
-            <svg class="needle" viewBox="0 0 24 24"><path d="M12 2L20 21L12 16.5L4 21Z" fill="#CF4A2E" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>
-          </div>
-          <span class="dist">0.5 mi</span>
-          <span class="to">to Tag 1147</span>
-        </div>
+        <fieldset class="quick-phone">
+          <legend>Crew's phones, if you like:</legend>
+          <label><input type="radio" name="phone" value="iphone">iPhone</label>
+          <label><input type="radio" name="phone" value="android">Android</label>
+          <label><input type="radio" name="phone" value="both">Both</label>
+        </fieldset>
+        <span id="quick-err" class="error" role="alert" hidden></span>
+      </form>
+      <div id="quick-thanks" class="quick-thanks" role="status" tabindex="-1" hidden>
+        <b id="quick-thanks-title">You're on the list.</b>
+        <span>We'll email you when testing opens. Got 30 seconds? <a href="#join">Tell us about your crew</a>.</span>
       </div>
     </div>
   </div>
 </div>
 
 <main>
-  <section aria-labelledby="watch-h">
-    <div class="wrap split">
-      <div class="sec-head">
-        <p class="eyebrow">42 seconds</p>
-        <h2 id="watch-h">Watch Tag 1147 get pinned, synced and found again</h2>
-        <p class="lede">One hand pins her in the brush with no signal. Back in range the crew has it, and whoever rides out next goes straight to her.</p>
-        <details class="film-words">
+  <section class="ledger" aria-labelledby="log-h">
+    <div class="wrap">
+      <h2 id="log-h">Same pasture, with a pin on her</h2>
+      <p class="say">One heifer's day in Ranch Hand. The crew is made up. Everything they do here is in the app.</p>
+      <div class="spread">
+        <ol class="log">
+          <li><time>11:40</time><div><p class="pen">1147 limping, off feed. Hanging back.</p><p>Cody spots her from the saddle, takes her photo with the ear tag in frame and taps Sick animal. It takes about ten seconds, and the buttons work with gloves on.</p></div></li>
+          <li><time>11:41</time><div><p class="pen">No bars. Saved anyway.</p><p>The photo, the note and the spot are already on his phone. GPS works without a signal, so the pin is where she is.</p></div></li>
+          <li><time>12:50</time><div><p class="pen">Back in range, crew has it.</p><p>His phone finds signal near the house and sends the pin on its own.</p></div></li>
+          <li><time>1:15</time><div><p class="pen">Jess: I've got her.</p><p>One tap puts her name on it, so nobody else saddles up for the same calf.</p></div></li>
+          <li><time>1:40</time><div><p class="pen">Half a mile, northeast.</p><p>Jess follows the arrow. The distance counts down, and close in the app tells her to look around, because cattle move.</p></div></li>
+          <li><time>2:05</time><div><p class="pen">Doctored. Closed out.</p><p>She marks it resolved. The owner sees who found her, who fixed her and when.</p></div></li>
+        </ol>
+        <figure class="tipped">
+          <img src="img/heifer.webp" width="900" height="1014" alt="A black heifer with green ear tags standing in tall summer grass, looking off to the side." loading="lazy">
+          <figcaption>A heifer in the Nebraska Sandhills, summer 2026. From here she's easy to spot. From the next hill over, she isn't.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="follow" aria-labelledby="go-h">
+    <img class="photo" src="img/trail.webp" width="1500" height="1017" alt="Two riders heading out along a worn trail through deep green grass." loading="lazy">
+    <div class="wrap">
+      <div class="phone"><img src="img/app-take-me-there.webp" width="640" height="1428" alt="The app's Take me there screen for Tag 1147: a big arrow pointing northeast, 0.5 miles to go." loading="lazy"></div>
+      <h2 id="go-h">Straight to her, or around by the gates</h2>
+      <div class="way">
+        <h3>Follow the arrow</h3>
+        <p>Tap the pin and ride where it points. It needs no road, no signal and nobody describing which draw.</p>
+      </div>
+      <div class="way">
+        <h3>Follow a ride</h3>
+        <p>A straight line can cross a lot of fence. Record the way you went, through the right gates, and the next hand can ride the same trail.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="film" aria-labelledby="watch-h">
+    <div class="wrap">
+      <div>
+        <h2 id="watch-h">Watch it work in 42 seconds</h2>
+        <p class="say">Tag 1147 gets pinned with no signal, synced at the house and found again.</p>
+        <details>
           <summary>Read what the video says</summary>
           <p id="film-words">Zero bars out in the pasture. In 10 seconds, with no signal, a hand pins Tag 1147 and it's saved on the phone. Someone else rides straight to her: 0.2 miles, follow the arrow. She's found, right where she was pinned. Back at the house, the owner sees what the crew found today and what's still open. Mark it once. Anyone can find it. Free for your ranch at getranchhand.com.</p>
         </details>
       </div>
-      <div class="film">
-        <video controls playsinline preload="none" poster="img/launch-poster.jpg" width="720" height="1280" aria-label="Ranch Hand launch video" aria-describedby="film-words">
-          <source src="img/launch.mp4" type="video/mp4">
-        </video>
-      </div>
+      <video controls playsinline preload="none" poster="img/launch-poster.jpg" width="720" height="1280" aria-label="Ranch Hand launch video" aria-describedby="film-words">
+        <source src="img/launch.mp4" type="video/mp4">
+      </video>
     </div>
   </section>
-  <section aria-labelledby="flow-h">
+
+  <section class="owner" aria-labelledby="places-h">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">From one hand to the next</p>
-        <h2 id="flow-h">The radio call is gone by supper. The pin isn't.</h2>
-      </div>
-      <div class="flow">
-        <ol>
-          <li>
-            <span class="n">Step 1 · Out in the pasture</span>
-            <span class="time">10<small>sec</small></span>
-            <h3>Pin what you find</h3>
-            <p>Snap a photo with the ear tag in frame and tap what's wrong: sick, feed, water, fence or gate. GPS and time fill in on their own, and the buttons work with gloves on.</p>
-          </li>
-          <li>
-            <span class="n">Step 2 · Still no bars</span>
-            <span class="time">0<small>bars</small></span>
-            <h3>Saved on the phone right away</h3>
-            <p>Nothing waits on a signal. The photo, the note and the pin are on your phone the moment you tap save, marked as waiting to sync.</p>
-          </li>
-          <li>
-            <span class="n">Step 3 · Back at the house</span>
-            <span class="time">1<small>arrow</small></span>
-            <h3>Someone else rides out and fixes it</h3>
-            <p>Once it syncs, the whole crew has the pin. Whoever goes next taps Take me there and rides straight to it, then marks it resolved. The owner sees the whole trail from town.</p>
-          </li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <section aria-labelledby="places-h">
-    <div class="wrap split">
       <div>
-        <div class="sec-head">
-          <p class="eyebrow">For owners and managers</p>
-          <h2 id="places-h">See what the crew found today, and what's still open</h2>
-          <p class="lede">Every pin shows who found it, when, with the photo, and who fixed it. Tanks, gates and feed stations keep their own history, so nothing depends on someone remembering to tell you.</p>
-        </div>
-        <div class="kinds" aria-label="Kinds of pins">
-          <span class="kind"><i style="background:var(--trail)"><svg><use href="#i-cow"/></svg></i>Sick animal</span>
-          <span class="kind"><i style="background:var(--harvest);color:#171B18"><svg><use href="#i-feed"/></svg></i>Feed</span>
-          <span class="kind"><i style="background:var(--creek)"><svg><use href="#i-water"/></svg></i>Water</span>
-          <span class="kind"><i style="background:var(--pin-fence)"><svg><use href="#i-fence"/></svg></i>Fence</span>
-          <span class="kind"><i style="background:var(--pin-gate)"><svg><use href="#i-gate"/></svg></i>Gate</span>
-          <span class="kind"><i style="background:var(--pin-other)"><svg><use href="#i-pin"/></svg></i>Other</span>
-        </div>
-      </div>
-
-      <div class="stage">
-        <div class="phone">
-          <img class="screen" src="img/app-whats-new.webp" width="640" height="1428" alt="The What's new tab: 3 open and 2 fixed today, with Feed 1 low, a wire down, Water 1 float stuck and resolved, Gate 1 latch broken, and Tag 1147 marked fixed." loading="lazy">
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band" aria-labelledby="go-h">
-    <div class="wrap split">
-      <div class="stage">
-        <div class="phone">
-          <img class="screen" src="img/app-take-me-there.webp" width="640" height="1428" alt="Take me there for Tag 1147: a big arrow pointing northeast, 0.5 mi to go." loading="lazy">
-        </div>
-      </div>
-      <div>
-        <div class="sec-head">
-          <p class="eyebrow">Take me there</p>
-          <h2 id="go-h">Tap the pin. Follow the arrow.</h2>
-          <p class="lede">An arrow points straight at the sick cow or the broken float, and the distance counts down as you ride. It doesn't need roads, a signal or anybody describing which draw.</p>
-        </div>
-        <ul class="facts">
-          <li><span><b>Works offline.</b> Download the ranch map once at the house, with sharp aerial photos down to the fence posts.</span></li>
-          <li><span><b>Same map for everyone.</b> The ranch's own pins, not public trails or somebody else's waypoints.</span></li>
-          <li><span><b>Rides a new hand can follow.</b> Record a ride and name it, and the next person can follow it to the right water.</span></li>
+        <h2 id="places-h">What the crew found today, and what's still open</h2>
+        <p class="say">Every pin keeps its photo, who found it and who fixed it. Tanks, gates and feed stations build up their own history, so you don't have to ask at supper.</p>
+        <ul class="kinds" aria-label="What you can pin">
+          <li><svg aria-hidden="true" style="background:#CF4A2E"><use href="#i-cow"/></svg><b>Sick animal</b><span class="pen">limping, off feed</span></li>
+          <li><svg aria-hidden="true" style="background:#E3A33B;color:#14201A"><use href="#i-feed"/></svg><b>Feed</b><span class="pen">station 1 is low</span></li>
+          <li><svg aria-hidden="true" style="background:#2E7488"><use href="#i-water"/></svg><b>Water</b><span class="pen">float stuck</span></li>
+          <li><svg aria-hidden="true" style="background:#9C5A2D"><use href="#i-fence"/></svg><b>Fence</b><span class="pen">wire down</span></li>
+          <li><svg aria-hidden="true" style="background:#244C57"><use href="#i-gate"/></svg><b>Gate</b><span class="pen">latch broken</span></li>
+          <li><svg aria-hidden="true" style="background:#697068"><use href="#i-pin"/></svg><b>Other</b><span class="pen">whatever else needs a look</span></li>
         </ul>
       </div>
+      <div class="phone"><img src="img/app-whats-new.webp" width="640" height="1428" alt="The What's new tab: 3 open and 2 fixed today, with Feed 1 low, a wire down, Water 1 float stuck and resolved, Gate 1 latch broken, and Tag 1147 marked fixed." loading="lazy"></div>
     </div>
   </section>
 
-  <section aria-labelledby="built-h">
+  <img class="herd" src="img/herd.webp" width="1800" height="930" alt="A rider on a palomino checking black and red cattle on open rangeland." loading="lazy">
+
+  <section class="facts" aria-labelledby="facts-h">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Built for horseback and the side-by-side</p>
-        <h2 id="built-h">Made for where the work happens</h2>
-      </div>
-      <div class="specs">
-        <div class="spec"><span class="big">56<small>pt</small></span><h3>Smallest button</h3><p>Every target is big enough for a gloved thumb, with text you can read in full sun.</p></div>
-        <div class="spec"><span class="big">1<small>ride</small></span><h3>To map a pasture</h3><p>Ride the fence line once and it becomes a named pasture, with the sharpest aerial map we have from edge to edge.</p></div>
-        <div class="spec"><span class="big">$0</span><h3>Hardware</h3><p>The phone you carry and the tag the cow already wears.</p></div>
-      </div>
-
-      <div class="next">
-        <span class="chip">Coming next</span>
-        <div>
-          <h3>Treatment records with withdrawal dates</h3>
-          <p>Log which animal got which drug, and Ranch Hand tracks the day its withdrawal period ends. We're building it with ranches on the list, so <a href="mailto:bob@getranchhand.com?subject=Treatment%20records">tell us if it matters to you</a>.</p>
-        </div>
-      </div>
+      <h2 id="facts-h">What it takes to run it</h2>
+      <dl>
+        <div><dt>Hardware</dt><dd>None. The phone you carry and the tag the cow already wears.</dd></div>
+        <div><dt>The map</dt><dd>Download your ranch once at the house. The aerial photos then work anywhere on the place, signal or not.</dd></div>
+        <div><dt>Your pastures</dt><dd>Ride a fence line once and it becomes a named pasture on the map.</dd></div>
+        <div><dt>Side-by-sides</dt><dd>Works the same from the seat of a UTV. It just matters more when you can't carry the fence stretchers with you.</dd></div>
+        <div><dt>Not built yet</dt><dd>Treatment records with withdrawal dates. We're building them with ranches on the list, so <a href="mailto:bob@getranchhand.com?subject=Treatment%20records">tell us if they matter to you</a>.</dd></div>
+      </dl>
     </div>
   </section>
 
-  <section aria-labelledby="who-h">
-    <div class="wrap who">
-      <div class="mono" aria-hidden="true">BR</div>
-      <div>
-        <p class="eyebrow">Who's building this</p>
-        <h2 id="who-h" style="margin-top:12px">Built after a week in the Nebraska Sandhills</h2>
-        <p>I'm Bob Roberts. In the summer of 2026 I spent a week on a working cattle ranch in the Nebraska Sandhills, riding every day, checking cattle and riding along for haying. One problem stuck with me: a hand spots a sick calf or a stuck float where there's no signal, and the next person out can't find it again.</p>
-        <p>I'm not a rancher. I've built software for more than 15 years, and I also run <a href="https://ranchbrandbook.com">Ranch Brand Book</a>, a free directory of working ranches you can visit. Ranch Hand is the tool I wanted that week: offline-first from day one, buttons big enough for gloves, and built on open maps so a ranch's pins aren't locked into anybody's platform.</p>
-        <p>In June 2027 it rides out with working hands on a Wyoming ranch: real cattle, real feed runs and no cell signal. What they say decides what gets built next, and ranches on the list get the next spots to try it.</p>
+  <section class="who" aria-labelledby="who-h">
+    <div class="wrap">
+      <img src="img/bob.webp" width="800" height="1000" alt="Bob Roberts in a checked shirt and neckerchief, standing in a barn." loading="lazy">
+      <div class="text">
+        <h2 id="who-h">I'm Bob. I'm not a rancher.</h2>
+        <p>I've built software for more than 15 years. In the summer of 2026 I spent a week on a working cattle ranch in the Nebraska Sandhills, riding every day and checking cattle. One day we rode two hours looking for a sick calf we had already seen once that day.</p>
+        <p>If we'd known where he was the last time we saw him, we'd have had a place to start. A phone still has GPS when it has no signal. So I went home and built Ranch Hand.</p>
+        <p>In June 2027 it rides out with working hands on a Wyoming ranch: real cattle, real feed runs and no signal. What they say decides what gets built next. I also run <a href="https://ranchbrandbook.com">Ranch Brand Book</a>, a free directory of working ranches you can visit.</p>
         <p>If something on your place gets lost between the pasture and the house, I'd like to hear about it. Email comes straight to me.</p>
         <a class="mail" href="mailto:bob@getranchhand.com">bob@getranchhand.com</a>
       </div>
     </div>
   </section>
 
-  <section class="join" id="join" aria-labelledby="join-h">
-    <div class="wrap join-grid">
+  <section class="cover join" id="join" aria-labelledby="join-h">
+    <div class="wrap">
       <div>
-        <p class="eyebrow">Early access</p>
-        <h2 id="join-h" style="margin-top:12px">Test it on your ranch</h2>
-        <p class="lede" id="join-lede">Only your email is needed; the rest helps us build it for your crew. Ranches on this list get the first beta spots, with a test link for iPhone or Android.</p>
-        <p class="price"><b>Free for one owner and up to three hands, forever.</b> Bigger crews pay $19.99 a month per ranch, any size. Founding ranches lock in $199 a year for as long as they stay.</p>
+        <h2 id="join-h">Try it on your ranch</h2>
+        <p class="say" id="join-lede">Testing isn't open yet. Ranches on this list go first, with a test link for iPhone or Android. Only your email is needed; the rest helps us build it for your crew.</p>
+        <ul class="price">
+          <li><span>One owner and up to three hands</span><b>Free, forever</b></li>
+          <li><span>Bigger crews, any size, per ranch</span><b>$19.99 a month</b></li>
+          <li><span>Founding ranches, for as long as they stay</span><b>$199 a year</b></li>
+        </ul>
       </div>
-
-      <div>
+      <div class="sheet">
         <form id="waitlist" novalidate>
           <div class="row"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required></div>
           <div class="row"><label for="name">Your name</label><input id="name" name="name" autocomplete="name"></div>
@@ -538,15 +465,15 @@ footer.site .brand svg { width: 26px; height: 28px; }
               <option value="2000+">2,000 or more</option>
             </select>
           </div>
-          <fieldset class="row full">
-            <legend>What does your crew mostly run on?</legend>
+          <fieldset class="full">
+            <legend>What does your crew mostly ride?</legend>
             <div class="choices">
-              <label class="choice"><input type="radio" name="rides" id="rides-horse" value="horse">Horseback</label>
+              <label class="choice"><input type="radio" name="rides" id="rides-horse" value="horse">Horses</label>
               <label class="choice"><input type="radio" name="rides" id="rides-4x4" value="4x4">4x4 or UTV</label>
               <label class="choice"><input type="radio" name="rides" id="rides-both" value="both">Both</label>
             </div>
           </fieldset>
-          <fieldset class="row full" id="phone-q">
+          <fieldset class="full" id="phone-q">
             <legend>What phones does your crew carry?</legend>
             <div class="choices">
               <label class="choice"><input type="radio" name="phone" id="phone-iphone" value="iphone">iPhone</label>
@@ -554,14 +481,13 @@ footer.site .brand svg { width: 26px; height: 28px; }
               <label class="choice"><input type="radio" name="phone" id="phone-both" value="both">Both</label>
             </div>
           </fieldset>
-          <div class="form-foot">
+          <div class="foot full">
             <button class="btn" type="submit">Sign me up</button>
             <span class="fine">We only use your email to reach you about Ranch Hand.</span>
             <span id="err" class="error" role="alert" hidden></span>
           </div>
         </form>
         <div id="thanks" class="thanks" role="status" tabindex="-1" hidden>
-          <span class="dot"></span>
           <h3 id="thanks-title">You're in</h3>
           <p id="thanks-note">Thanks. We'll email you a test link when the beta opens.</p>
         </div>
@@ -570,53 +496,16 @@ footer.site .brand svg { width: 26px; height: 28px; }
   </section>
 </main>
 
-<footer class="site">
+<footer>
   <div class="wrap">
     <span class="brand"><svg aria-hidden="true"><use href="#tag"/></svg>Ranch Hand</span>
-    <span>Made for working ranches · Wyoming field test, June 2027 ·<a href="mailto:bob@getranchhand.com">bob@getranchhand.com</a></span>
-    <span>Created by <a href="https://ranchbrandbook.com">Ranch Brand Book</a> · <a href="/privacy">Privacy</a></span>
+    <a href="mailto:bob@getranchhand.com">bob@getranchhand.com</a>
+    <span>Made by the person behind <a href="https://ranchbrandbook.com">Ranch Brand Book</a></span>
+    <a href="/privacy">Privacy</a>
   </div>
 </footer>
 
 <script>
-// Topographic contour lines behind the hero, drawn once per resize.
-(() => {
-  const canvas = document.querySelector(".hero canvas.topo");
-  const ctx = canvas.getContext("2d");
-  const hills = [
-    { x: 0.82, y: 0.3, s: 1 }, { x: 0.15, y: 0.85, s: 0.8 }, { x: 0.45, y: 0.05, s: 0.6 }
-  ];
-  function draw() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
-    canvas.width = w * dpr; canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const size = Math.max(w, h);
-    hills.forEach((hill, hi) => {
-      for (let k = 1; k <= 16; k++) {
-        const r = k * size * 0.028 * hill.s;
-        ctx.beginPath();
-        for (let i = 0; i <= 120; i++) {
-          const t = (i / 120) * Math.PI * 2;
-          const wob = 1 + 0.12 * Math.sin(3 * t + k * 0.5 + hi) + 0.07 * Math.sin(5 * t - k * 0.3) + 0.04 * Math.sin(9 * t + hi * 2);
-          const px = hill.x * w + Math.cos(t) * r * wob * 1.25;
-          const py = hill.y * h + Math.sin(t) * r * wob;
-          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-        }
-        ctx.closePath();
-        ctx.strokeStyle = k % 5 === 0 ? "rgba(227,163,59,0.16)" : "rgba(245,239,224,0.06)";
-        ctx.lineWidth = k % 5 === 0 ? 1.4 : 1;
-        ctx.stroke();
-      }
-    });
-  }
-  draw();
-  let timer;
-  window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 120); });
-})();
-
 // Sign-up form. Posts to the Rails API (Api::V1::SignupsController); on getranchhand.com that is cross-origin, so the API allows it in config/initializers/cors.rb.
 // Left empty (as in a preview), the form checks the fields and shows the thank-you message without sending anything.
 const WAITLIST_ENDPOINT = "https://ranch.thebob.dev/api/v1/signups";
@@ -625,8 +514,8 @@ const WAITLIST_ENDPOINT = "https://ranch.thebob.dev/api/v1/signups";
 const linkParams = new URLSearchParams(location.search);
 const SIGNUP_SOURCE = linkParams.get("src") || linkParams.get("utm_source") || "";
 
-// Readers from Walt Cooley's article arrive on ?src=cowtech; greet them instead of the usual eyebrow
-if (SIGNUP_SOURCE === "cowtech") document.getElementById("hero-eyebrow").textContent = "Welcome, Cow Tech Report readers";
+// Readers from Walt Cooley's article arrive on ?src=cowtech; say hello
+if (SIGNUP_SOURCE === "cowtech") document.getElementById("hello").hidden = false;
 
 const EMAIL_OK = /^\S+@\S+\.\S+$/;
 const SEND_TIMEOUT_MS = 15000;
