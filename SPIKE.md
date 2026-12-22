@@ -32,30 +32,21 @@ After installing, `npx expo start` serves the JavaScript. On first launch, enter
 Notes:
 - In step 2, force-quit also kills the Metro connection on a debug build. To test a truly cold start offline, use a release build: `npx expo run:android --variant release` / `npx expo run:ios --configuration Release`.
 - Offline packs use zoom levels 10 to 16 (USGS imagery stops at 16). Packs are capped at 6,000 tiles.
-- A build allows plain HTTP only when `EXPO_PUBLIC_API_URL` is an `http://` address (see `mobile/app.config.js`). That's for talking to the Mac over LAN; builds pointed at Bob are HTTPS only.
+- A build allows plain HTTP only when `EXPO_PUBLIC_API_URL` is an `http://` address (see `mobile/app.config.js`). That's for talking to the Mac over LAN; every other build is HTTPS only.
 - Test ride tracking on a release build (`./gradlew assembleRelease` in `mobile/android`). In a dev build, the ride's background location task starts React before the dev launcher does, and the launcher crashes on open ("App react context shouldn't be created before").
 
-## Test server on Bob
+## The API on Railway
 
-For field testing over cell data, the API runs on Bob (the home Mac mini, `ssh thebob`) at **https://ranch.thebob.dev**, through Bob's existing Cloudflare tunnel. App builds point there by default. Everything is in ninjabob's home folder, with no sudo:
+The API runs at **https://api.getranchhand.com**: Railway project `ranch-hand`, workspace Veteran Family Binder (Hobby). App builds point there by default. To point a build at the laptop, set `EXPO_PUBLIC_API_URL` in `mobile/.env.local`.
 
-- **Ruby:** 3.3.14 under rbenv (`~/.rbenv`), built against MacPorts OpenSSL and a home-built libyaml (`~/.local/libyaml`).
-- **Postgres:** 17.9 from EnterpriseDB's binaries (`~/data/ranch-hand/dist/pgsql`), with its data in `~/data/ranch-hand/pgdata`. It listens on localhost:5433 and runs as the LaunchAgent `dev.thebob.ranchhand.postgres`.
-- **API:** `~/apps/ranch-hand-api`, started by `~/bin/ranch-hand-api` under the LaunchAgent `dev.thebob.ranchhand.api` on 127.0.0.1:3100. Photos are stored in `~/data/ranch-hand/storage`, and logs in `~/logs/ranch-hand-*.log`.
-- **Tunnel:** a `ranch.thebob.dev` entry in `~/.cloudflared/config.yml` (backup: `config.yml.bak-ranchhand`). There's no Cloudflare Access on it; the app uses device tokens.
-
-Deploy the API from this Mac:
-
-```bash
-rsync -az --delete --exclude log/ --exclude tmp/ --exclude storage/ --exclude .bundle/ --exclude vendor/bundle/ --exclude '.env*' api/ thebob:apps/ranch-hand-api/
-ssh thebob 'cd ~/apps/ranch-hand-api && PATH=~/.rbenv/versions/3.3.14/bin:~/data/ranch-hand/dist/pgsql/bin:$PATH bundle install && launchctl kickstart -k gui/$(id -u)/dev.thebob.ranchhand.api'
-```
-
-The start script runs `db:prepare`, so migrations apply on restart. To point a build back at the laptop, set `EXPO_PUBLIC_API_URL` in `mobile/.env.local`.
+- **Services:** `api` (this repo, root folder `/api`), `Postgres`, and the bucket `ranch-photos` for pin photos and map tiles, wired in as the `S3_*` variables.
+- **Deploys:** a merge to master that touches `api/` builds and deploys. `db:prepare` runs first, so migrations apply on their own.
+- **Settings and keys:** variables on the `api` service. Changing one redeploys it.
+- **Before 2026-12-22** it ran on Bob, the home Mac mini, at https://ranch.thebob.dev.
 
 ## Email on each sign-up
 
-`SignupMailer` emails the owner through Resend. On Bob, `~/.config/ranch-hand/signups.env` needs `export RESEND_API_KEY=…` and `export SIGNUPS_NOTIFY_TO=…` (the address the Resend account was opened with), then an API restart. Without the key, sign-ups still save and nothing is sent.
+`SignupMailer` emails the owner through Resend. The `api` service on Railway needs `RESEND_API_KEY` and `SIGNUPS_NOTIFY_TO` (the address the Resend account was opened with). Without the key, sign-ups still save and nothing is sent.
 
 ## Notifications and Sign in with Apple
 
@@ -64,13 +55,13 @@ Both are built and switched off until their keys exist. Nothing breaks without t
 **Android notifications** (free):
 1. Add Firebase to the Google Cloud project the sign-in already uses (`ranch-hand-512121`) and register the Android app `com.getranchhand.app`.
 2. Download `google-services.json` into `mobile/`. `app.config.js` picks it up; rebuild the app (`npx expo prebuild`, then `npx expo run:android`).
-3. In Firebase, Project settings, Service accounts, make a private key. Put the whole JSON file's text in `FCM_SERVICE_ACCOUNT_JSON` in the API's environment on Bob, and restart the API.
+3. In Firebase, Project settings, Service accounts, make a private key. Put the whole JSON file's text in `FCM_SERVICE_ACCOUNT_JSON` on the `api` service on Railway.
 
 **iPhone, once the Apple developer account is paid for:**
 1. Turn on Sign in with Apple and Push Notifications for the app ID, and set the team in Xcode.
 2. Set `EXPO_PUBLIC_APPLE_ENTITLEMENTS=1` in `mobile/.env.local`, then `npx expo prebuild` and rebuild. That puts both entitlements in the build, shows Sign in with Apple to owners, and asks for notifications.
-3. Make an APNs key (.p8) and set `APNS_KEY` (the file's text), `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_TOPIC` (the bundle ID) on Bob. Add `APNS_SANDBOX=1` while testing builds made from Xcode.
-4. `APPLE_BUNDLE_ID` on Bob must match the app's bundle ID; it defaults to `com.getranchhand.app`.
+3. Make an APNs key (.p8) and set `APNS_KEY` (the file's text), `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_TOPIC` (the bundle ID) on Railway. Add `APNS_SANDBOX=1` while testing builds made from Xcode.
+4. `APPLE_BUNDLE_ID` on Railway must match the app's bundle ID; it defaults to `com.getranchhand.app`.
 
 A build pointed at a laptop over plain HTTP (`EXPO_PUBLIC_API_URL=http://…` in `mobile/.env.local`) is allowed cleartext; every other build is HTTPS only. Run `npx expo prebuild` after changing either setting.
 

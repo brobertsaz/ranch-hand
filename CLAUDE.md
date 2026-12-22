@@ -17,5 +17,5 @@ Read README.md and PLAN.md first. They hold the product concept and the phased p
 - No vendor lock-in where an open option exists (MapLibre over Mapbox, our own sync over hosted sync services)
 
 ## Hosting
-- The API (and the landing page in `api/public/`) runs on Bob, the home Mac mini (`ssh thebob`), at https://ranch.thebob.dev through a Cloudflare tunnel. Deploy steps are in SPIKE.md. It is not on Railway
-- `api/railway.json` and the `railway` storage service are from an earlier Railway plan. If sign-ups come in, the API moves to Railway (decided 2026-12-22, no longer Render)
+- The API (and the landing page in `api/public/`) runs on Railway, project `ranch-hand` in the Veteran Family Binder workspace, at https://api.getranchhand.com. A merge to master that touches `api/` deploys it. See SPIKE.md
+- It moved there from Bob, the home Mac mini (`ssh thebob`, https://ranch.thebob.dev), on 2026-12-22
