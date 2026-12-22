@@ -6,37 +6,27 @@
 <title>Privacy Policy · Ranch Hand</title>
 <meta name="description" content="What Ranch Hand collects, why, who sees it, and how to get it deleted.">
 <link rel="canonical" href="https://getranchhand.com/privacy">
-<meta name="theme-color" content="#101713">
+<meta name="theme-color" content="#9F2A1D">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* Same tokens as index.html, trimmed to what a page of reading needs */
 :root {
-  --pine: #101713;
-  --on-pine: #F5EFE0;
-  --on-pine-muted: rgba(245, 239, 224, 0.72);
-  --bg: #F5EFE0;
-  --surface: #FFFDF7;
-  --ink: #171B18;
-  --muted: #5F665E;
-  --line: rgba(23, 27, 24, 0.16);
+  color-scheme: light;
+  --pine: #9F2A1D;
+  --on-pine: #FBEFE6;
+  --on-pine-muted: #F6D5C9;
+  --bg: #EEF4E8;
+  --surface: #D5E4CD;
+  --ink: #14201A;
+  --muted: #3D4C43;
+  --line: #A3C2AE;
   --trail: #CF4A2E;
   --harvest: #E3A33B;
-  --focus: #FFB18F;
+  --focus: #1F3A7A;
   --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
   --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #131B16; --surface: #1D2822; --ink: #EEE8D9; --muted: #A7AEA4; --line: rgba(245, 239, 224, 0.14);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #131B16; --surface: #1D2822; --ink: #EEE8D9; --muted: #A7AEA4; --line: rgba(245, 239, 224, 0.14);
-  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -44,14 +34,13 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
 .wrap { max-width: 760px; margin: 0 auto; padding-inline: 20px; }
-.brand { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 900; font-size: 1.7rem; text-transform: uppercase; letter-spacing: 0.02em; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 800; font-size: 1.7rem; letter-spacing: 0.02em; text-decoration: none; }
 .brand svg { width: 34px; height: 36px; flex: none; }
 
 header.site { background: var(--pine); color: var(--on-pine); }
 header.site .wrap { padding-block: 22px 56px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--harvest); margin: 44px 0 14px; }
-h1, h2 { margin: 0; font-family: var(--font-display); text-transform: uppercase; line-height: 0.95; text-wrap: balance; }
-h1 { font-size: clamp(3rem, 9vw, 4.6rem); font-weight: 900; }
+h1, h2 { margin: 0; font-family: var(--font-display); line-height: 0.95; text-wrap: balance; }
+h1 { margin-top: 40px; font-size: clamp(3rem, 9vw, 4.6rem); font-weight: 800; }
 .lede { margin: 18px 0 0; font-size: 1.15rem; color: var(--on-pine-muted); max-width: 46ch; }
 
 main { padding-block: 56px 80px; }
@@ -61,10 +50,10 @@ p, ul { margin: 0 0 14px; }
 ul { padding-left: 1.2em; }
 li + li { margin-top: 6px; }
 .muted { color: var(--muted); }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 20px 22px; }
 .card ul { margin: 0; }
 
-footer.site { background: var(--pine); color: var(--on-pine-muted); font-size: 0.92rem; }
+footer.site { background: #14201A; color: #C3D0C6; font-size: 1rem; }
 footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; padding-block: 30px; max-width: 1120px; }
 footer.site a { color: var(--on-pine); }
 footer.site .brand { font-size: 1.3rem; color: var(--on-pine); }
@@ -88,7 +77,6 @@ footer.site .brand svg { width: 26px; height: 28px; }
 <header class="site">
   <div class="wrap">
     <a class="brand" href="/"><svg aria-hidden="true"><use href="#tag"/></svg>Ranch Hand</a>
-    <p class="eyebrow">Last updated November 13, 2026</p>
     <h1>Privacy Policy</h1>
     <p class="lede">The short version: we keep what your crew logs so your crew can see it. We don't sell it, we don't show ads, and we don't track you.</p>
   </div>
