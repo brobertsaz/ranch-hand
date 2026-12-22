@@ -18,4 +18,4 @@ Read README.md and PLAN.md first. They hold the product concept and the phased p
 
 ## Hosting
 - The API (and the landing page in `api/public/`) runs on Bob, the home Mac mini (`ssh thebob`), at https://ranch.thebob.dev through a Cloudflare tunnel. Deploy steps are in SPIKE.md. It is not on Railway
-- `api/railway.json` and the `railway` storage service are leftovers from an earlier Railway plan. If the app goes to real hosting, it goes to Render
+- `api/railway.json` and the `railway` storage service are from an earlier Railway plan. If sign-ups come in, the API moves to Railway (decided 2026-12-22, no longer Render)

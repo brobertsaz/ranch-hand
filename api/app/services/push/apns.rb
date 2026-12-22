@@ -22,7 +22,7 @@ module Push
 
       def notification(token, message)
         Apnotic::Notification.new(token).tap do |notification|
-          notification.topic = ENV.fetch("APNS_TOPIC", "dev.ranchhand.spike")
+          notification.topic = ENV.fetch("APNS_TOPIC", "com.getranchhand.app")
           notification.alert = { title: message.title, body: message.body }
           notification.sound = "default"
           notification.custom_payload = message.data

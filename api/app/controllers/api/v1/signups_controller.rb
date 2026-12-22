@@ -13,6 +13,9 @@ module Api
           # The first link that brought them in keeps the credit when they sign up again
           fields.delete(:source) if signup.source.present?
           signup.update!(fields)
+          # shortcut: queued in this process's memory, so a restart that second loses the email (never the sign-up);
+          # upgrade to Solid Queue with the move to real hosting
+          SignupMailer.new_signup(signup).deliver_later if signup.previously_new_record?
         rescue ActiveRecord::RecordNotUnique
           # A double tap: the other request saved this email first, so go round again and update that row
           retry if (attempts += 1) < 2

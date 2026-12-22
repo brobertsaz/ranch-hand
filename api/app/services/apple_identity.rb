@@ -11,7 +11,7 @@ class AppleIdentity < Data.define(:sub, :email, :name)
   FALLBACK_NAME = "Owner".freeze
 
   def self.verify(identity_token, name: nil)
-    payload = verifier.verify(identity_token, aud: ENV.fetch("APPLE_BUNDLE_ID", "dev.ranchhand.spike"))
+    payload = verifier.verify(identity_token, aud: ENV.fetch("APPLE_BUNDLE_ID", "com.getranchhand.app"))
     email = payload["email"].presence
 
     new(sub: payload["sub"], email: email, name: name.to_s.strip.presence || email&.split("@")&.first || FALLBACK_NAME)

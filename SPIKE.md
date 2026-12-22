@@ -53,12 +53,16 @@ ssh thebob 'cd ~/apps/ranch-hand-api && PATH=~/.rbenv/versions/3.3.14/bin:~/data
 
 The start script runs `db:prepare`, so migrations apply on restart. To point a build back at the laptop, set `EXPO_PUBLIC_API_URL` in `mobile/.env.local`.
 
+## Email on each sign-up
+
+`SignupMailer` emails the owner through Resend. On Bob, `~/.config/ranch-hand/signups.env` needs `export RESEND_API_KEY=…` and `export SIGNUPS_NOTIFY_TO=…` (the address the Resend account was opened with), then an API restart. Without the key, sign-ups still save and nothing is sent.
+
 ## Notifications and Sign in with Apple
 
 Both are built and switched off until their keys exist. Nothing breaks without them: the app runs, and the server skips a platform it has no key for.
 
 **Android notifications** (free):
-1. Add Firebase to the Google Cloud project the sign-in already uses (`ranch-hand-512121`) and register the Android app `dev.ranchhand.spike`.
+1. Add Firebase to the Google Cloud project the sign-in already uses (`ranch-hand-512121`) and register the Android app `com.getranchhand.app`.
 2. Download `google-services.json` into `mobile/`. `app.config.js` picks it up; rebuild the app (`npx expo prebuild`, then `npx expo run:android`).
 3. In Firebase, Project settings, Service accounts, make a private key. Put the whole JSON file's text in `FCM_SERVICE_ACCOUNT_JSON` in the API's environment on Bob, and restart the API.
 
@@ -66,7 +70,7 @@ Both are built and switched off until their keys exist. Nothing breaks without t
 1. Turn on Sign in with Apple and Push Notifications for the app ID, and set the team in Xcode.
 2. Set `EXPO_PUBLIC_APPLE_ENTITLEMENTS=1` in `mobile/.env.local`, then `npx expo prebuild` and rebuild. That puts both entitlements in the build, shows Sign in with Apple to owners, and asks for notifications.
 3. Make an APNs key (.p8) and set `APNS_KEY` (the file's text), `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_TOPIC` (the bundle ID) on Bob. Add `APNS_SANDBOX=1` while testing builds made from Xcode.
-4. `APPLE_BUNDLE_ID` on Bob must match the app's bundle ID; it defaults to `dev.ranchhand.spike`.
+4. `APPLE_BUNDLE_ID` on Bob must match the app's bundle ID; it defaults to `com.getranchhand.app`.
 
 A build pointed at a laptop over plain HTTP (`EXPO_PUBLIC_API_URL=http://…` in `mobile/.env.local`) is allowed cleartext; every other build is HTTPS only. Run `npx expo prebuild` after changing either setting.
 
