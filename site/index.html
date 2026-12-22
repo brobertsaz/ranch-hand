@@ -508,7 +508,7 @@ footer a { color: #fff; text-decoration-color: currentColor; }
 <script>
 // Sign-up form. Posts to the Rails API (Api::V1::SignupsController); on getranchhand.com that is cross-origin, so the API allows it in config/initializers/cors.rb.
 // Left empty (as in a preview), the form checks the fields and shows the thank-you message without sending anything.
-const WAITLIST_ENDPOINT = "https://ranch.thebob.dev/api/v1/signups";
+const WAITLIST_ENDPOINT = "https://api.getranchhand.com/api/v1/signups";
 
 // Which link brought them here: getranchhand.com/?src=facebook, or a utm_source tag from an ad
 const linkParams = new URLSearchParams(location.search);

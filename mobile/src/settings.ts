@@ -11,8 +11,8 @@ export type Device = {
 
 const KEY = 'device';
 
-// The test server on Bob (behind a Cloudflare tunnel). .env.local can point a dev build at a laptop instead.
-export const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://ranch.thebob.dev';
+// The API on Railway. .env.local can point a dev build at a laptop instead.
+export const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.getranchhand.com';
 
 export async function loadDevice(): Promise<Device | null> {
   const json = await SecureStore.getItemAsync(KEY);
