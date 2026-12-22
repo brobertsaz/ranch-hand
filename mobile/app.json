@@ -8,11 +8,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "dev.ranchhand.spike",
+      "bundleIdentifier": "com.getranchhand.app",
       "supportsTablet": false
     },
     "android": {
-      "package": "dev.ranchhand.spike",
+      "package": "com.getranchhand.app",
       "adaptiveIcon": {
         "backgroundColor": "#101713",
         "foregroundImage": "./assets/android-icon-foreground.png",

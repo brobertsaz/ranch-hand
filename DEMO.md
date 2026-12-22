@@ -6,7 +6,7 @@ The demo ranch is **Bob's Ranch** (invite code BOBSRANCH). Never show a real ran
 
 ## What you need
 
-- The Pixel with a **release build** (rides crash the dev launcher), joined to `https://ranch.thebob.dev`. The iPhone build crashes on iOS 27 for now.
+- The Pixel with a **release build** (rides crash the dev launcher), joined to `https://ranch.thebob.dev`.
 - The offline area downloaded at the house, with both Aerial and Topo.
 - The Android emulator joined to Bob's Ranch, for the second hand's screen. Its clips are screen recordings only, so no second phone is needed.
 - A helper with another phone to film the outdoor clips, and a cow or calf on ground you have permission to film.

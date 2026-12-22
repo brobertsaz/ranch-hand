@@ -21,6 +21,12 @@ RSpec.describe "Signups", type: :request do
     expect(Signup.sole).to have_attributes(name: nil, state: "Wyoming", phone: "android")
   end
 
+  it "emails the owner about a new sign-up, once" do
+    expect { post "/api/v1/signups", params: { signup: { email: "jess@example.com", source: "cowtech" } }, as: :json }
+      .to have_enqueued_mail(SignupMailer, :new_signup).once
+    expect { post "/api/v1/signups", params: { signup: answers }, as: :json }.not_to have_enqueued_mail
+  end
+
   it "updates the answers when the same email signs up again" do
     post "/api/v1/signups", params: { signup: answers }, as: :json
     post "/api/v1/signups", params: { signup: answers.merge(email: "jess@example.com", rides: "horse") }, as: :json
