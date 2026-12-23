@@ -1,7 +1,7 @@
 import type * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppButton from '../components/AppButton';
@@ -9,6 +9,7 @@ import Icon from '../components/Icon';
 import { KINDS, type Kind } from '../db';
 import { CONDITIONS, KIND_INFO } from '../kinds';
 import { buzzTap } from '../haptics';
+import { ROUGH_METERS } from '../locate';
 import { colors, fonts, palette, radius, space, sync, textSize, touch } from '../theme';
 
 // 'pending' until the first fix comes back; null if none arrived in time
@@ -60,6 +61,14 @@ export default function TagScreen(props: Props) {
   // Most tags are numbers, and the number pad's keys are the ones a gloved thumb can hit. ABC is for "Y123".
   const [letters, setLetters] = useState(() => /[^0-9]/.test(tagNumber));
 
+  // The keyboard takes half the screen, so the photo shrinks and the caption goes while someone is typing
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const subs = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
+    return () => subs.forEach((sub) => sub.remove());
+  }, []);
+
+  const rough = !!fix && fix !== 'pending' && (staleFix || (fix.coords.accuracy ?? 0) > ROUGH_METERS);
   const where = editing
     ? { label: editing.where, color: sync.synced }
     : fix === 'pending'
@@ -67,16 +76,16 @@ export default function TagScreen(props: Props) {
       : fix
         ? {
             // Accuracy is what a hand can act on; the raw lat/long is on the pin once it's saved
-            label: `${staleFix ? 'Last known spot' : 'Spot found'} · ±${Math.round(fix.coords.accuracy ?? 0)} m`,
-            color: staleFix ? sync.pending : sync.synced,
+            label: `${staleFix ? 'Last known spot' : rough ? 'Rough spot' : 'Spot found'} · ±${Math.round(fix.coords.accuracy ?? 0)} m`,
+            color: rough ? sync.pending : sync.synced,
           }
         : { label: 'No GPS fix yet', color: sync.failed };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <StatusBar style="light" />
       {/* Without a photo there's nothing to look at up here, so it shrinks and the kind tiles stay in view */}
-      <View style={[styles.strip, { height: (photoUri ? 210 : NO_PHOTO_STRIP) + insets.top }]}>
+      <View style={[styles.strip, { height: (photoUri && !typing ? 210 : NO_PHOTO_STRIP) + insets.top }]}>
         {photoUri ? <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel="Photo you just took" /> : null}
         <View style={[styles.stripControls, { top: insets.top + 8 }]}>
           <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel="Cancel" style={styles.roundButton}>
@@ -118,6 +127,39 @@ export default function TagScreen(props: Props) {
           })}
         </View>
 
+        {/* First, because it's what the next hand looks the animal up by, and it stays clear of the keyboard here */}
+        {kind === 'sick_animal' && (
+          <View style={styles.tagField}>
+            <View style={styles.tagLabelRow}>
+              <Text style={styles.label} nativeID="tagLabel">Tag #</Text>
+              {/* A visible key, and hitSlop out to the full 56 a gloved thumb needs */}
+              <Pressable
+                onPress={() => setLetters((on) => !on)}
+                accessibilityRole="button"
+                accessibilityLabel={letters ? 'Switch to the number pad' : 'Switch to letters, for a tag like Y123'}
+                hitSlop={{ top: 14, bottom: 8, left: 14, right: 14 }}
+                style={({ pressed }) => [styles.keysButton, pressed && styles.keysPressed]}
+              >
+                <Text style={styles.keys}>{letters ? '123' : 'ABC'}</Text>
+              </Pressable>
+            </View>
+            <TextInput
+              accessibilityLabelledBy="tagLabel"
+              style={styles.tagInput}
+              value={tagNumber}
+              // Kept in capitals so "y123" and "Y123" are one animal in the tag's history
+              onChangeText={(text) => onTagNumber(text.toUpperCase())}
+              keyboardType={letters ? 'default' : 'number-pad'}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={40}
+              placeholder="—"
+              placeholderTextColor={colors.placeholder}
+            />
+          </View>
+        )}
+        {kind === 'sick_animal' && tagHint ? <Text style={styles.tagHint}>{tagHint}</Text> : null}
+
         {conditions && <Text style={styles.subheading} accessibilityRole="header">{conditions.prompt}</Text>}
         {conditions && <View style={styles.picks}>
           {conditions.options.map((option) => {
@@ -142,38 +184,7 @@ export default function TagScreen(props: Props) {
         {place && <PlacePicker {...place} />}
 
         <View style={styles.fields}>
-          {kind === 'sick_animal' && (
-            <View style={styles.tagField}>
-              <View style={styles.tagLabelRow}>
-                <Text style={styles.label} nativeID="tagLabel">Tag #</Text>
-                {/* A visible key, and hitSlop out to the full 56 a gloved thumb needs */}
-                <Pressable
-                  onPress={() => setLetters((on) => !on)}
-                  accessibilityRole="button"
-                  accessibilityLabel={letters ? 'Switch to the number pad' : 'Switch to letters, for a tag like Y123'}
-                  hitSlop={{ top: 14, bottom: 8, left: 14, right: 14 }}
-                  style={({ pressed }) => [styles.keysButton, pressed && styles.keysPressed]}
-                >
-                  <Text style={styles.keys}>{letters ? '123' : 'ABC'}</Text>
-                </Pressable>
-              </View>
-              <TextInput
-                accessibilityLabelledBy="tagLabel"
-                style={styles.tagInput}
-                value={tagNumber}
-                // Kept in capitals so "y123" and "Y123" are one animal in the tag's history
-                onChangeText={(text) => onTagNumber(text.toUpperCase())}
-                keyboardType={letters ? 'default' : 'number-pad'}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={40}
-                placeholder="—"
-                placeholderTextColor={colors.placeholder}
-              />
-            </View>
-          )}
           <View style={styles.noteField}>
-            {/* Same height as the Tag # row and its ABC key, so the two inputs line up */}
             <View style={styles.labelRow}>
               <Text style={styles.labelQuiet} nativeID="noteLabel">
                 Anything else? <Text style={styles.optional}>optional</Text>
@@ -189,7 +200,6 @@ export default function TagScreen(props: Props) {
             />
           </View>
         </View>
-        {kind === 'sick_animal' && tagHint ? <Text style={styles.tagHint}>{tagHint}</Text> : null}
         {editing?.onDelete && (
           <Pressable onPress={editing.onDelete} accessibilityRole="button" accessibilityLabel="Delete this pin for the whole crew" style={styles.delete}>
             <Icon name="trash" size={18} color={sync.failed} strokeWidth={2.2} />
@@ -206,9 +216,9 @@ export default function TagScreen(props: Props) {
           disabled={saving || !kind}
           icon={saving || !kind ? undefined : <Icon name="check" size={26} color={palette.white} strokeWidth={2.8} />}
         />
-        <Text style={styles.caption}>
+        {!typing && <Text style={styles.caption}>
           {editing ? 'Changed on this phone now. The crew sees it when you’re back in range.' : 'Saved on this phone now. Sends to the crew when you’re back in range.'}
-        </Text>
+        </Text>}
       </View>
     </KeyboardAvoidingView>
   );
@@ -277,11 +287,11 @@ const styles = StyleSheet.create({
   heading: { fontFamily: fonts.displayBlack, fontSize: 34, lineHeight: 36, color: colors.text, marginBottom: -8 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   kind: {
-    flexBasis: '31%', flexGrow: 1, height: 84, borderRadius: 12, borderWidth: 1, borderColor: colors.border,
+    flexBasis: '31%', flexGrow: 1, minHeight: 84, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 6,
   },
   kindOn: { backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.chrome },
-  kindText: { fontFamily: fonts.display, fontSize: 19, color: colors.text },
+  kindText: { textAlign: 'center', fontFamily: fonts.display, fontSize: 19, color: colors.text },
   kindTextOn: { fontWeight: '800', color: colors.primaryText },
   subheading: { fontFamily: fonts.display, fontSize: 24, lineHeight: 26, color: colors.text, marginBottom: -8 },
   picks: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
@@ -306,17 +316,17 @@ const styles = StyleSheet.create({
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.input, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.white },
   fields: { flexDirection: 'row', gap: 10 },
-  tagField: { width: 132, gap: 6 },
+  tagField: { gap: 6 },
   noteField: { flex: 1, gap: 6 },
   label: { fontSize: textSize.meta, fontWeight: '700', color: colors.text },
   // The optional field reads one step down from Tag #
   labelQuiet: { fontSize: textSize.meta, fontWeight: '600', color: colors.textMuted },
   tagLabelRow: { minHeight: 34, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  labelRow: { minHeight: 34, justifyContent: 'center' },
+  labelRow: { justifyContent: 'center' },
   keysButton: { minHeight: 34, minWidth: 48, paddingHorizontal: 10, borderRadius: radius.md, borderWidth: 2, borderColor: colors.primaryInk, alignItems: 'center', justifyContent: 'center' },
   keysPressed: { opacity: 0.6 },
   keys: { fontSize: textSize.meta, fontWeight: '800', letterSpacing: 0.8, color: colors.primaryInk },
-  tagHint: { fontSize: 14, fontWeight: '600', color: colors.textMuted, marginTop: -8 },
+  tagHint: { fontSize: 14, fontWeight: '600', color: colors.textMuted, marginTop: -10 },
   delete: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   deleteText: { fontSize: 16, fontWeight: '700', color: sync.failed },
   optional: { fontWeight: '500', color: colors.textMuted },

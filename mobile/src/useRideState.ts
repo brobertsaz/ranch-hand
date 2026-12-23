@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { errorText } from './api';
 import { renameRide, type Ride } from './db';
 import type { LngLat } from './format';
+import { explainLocationOff } from './locationHelp';
 import { activeRide, resumeRideIfNeeded, ridePoints, startRide, stopRide, type ActiveRide } from './rides';
 
 // The ride being named: right after it stops, or from its card
@@ -50,6 +51,7 @@ export function useRideState(memberId: string, rides: Ride[]) {
       setShownRideId(null);
       onStarted();
     } catch (error) {
+      if (await explainLocationOff('A ride needs it to draw where you went.')) return;
       Alert.alert("Couldn't start the ride", (error as Error).message);
     }
   }

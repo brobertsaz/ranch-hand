@@ -86,6 +86,17 @@ RSpec.describe "Devices", type: :request do
     expect(Member.count).to eq(0)
   end
 
+  it "counts each caller apart, though they all arrive from the proxy's address" do
+    counter = ActiveSupport::Cache::MemoryStore.new
+    allow(Api::V1::DevicesController.cache_store).to receive(:increment) { |*args, **options| counter.increment(*args, **options) }
+    guess = ->(ip) { post "/api/v1/devices", params: { invite_code: "NOPE", name: "Jess" }, headers: { "X-Real-IP" => ip }, as: :json }
+
+    11.times { guess.call("203.0.113.5") }
+    expect(response).to have_http_status(:too_many_requests)
+    guess.call("203.0.113.6")
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "keeps the invite code out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 

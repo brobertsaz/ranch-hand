@@ -66,6 +66,27 @@ RSpec.describe NaipTiles do
     end
   end
 
+  describe ".mosaic_id" do
+    before { described_class.forget_mosaic! }
+    after { described_class.forget_mosaic! }
+
+    it "registers again before the old id's 24 hours are up" do
+      allow(described_class).to receive(:register_mosaic).and_return("first", "second")
+
+      expect([ described_class.mosaic_id, described_class.mosaic_id ]).to eq(%w[first first])
+      travel_to(13.hours.from_now) { expect(described_class.mosaic_id).to eq("second") }
+    end
+
+    it "fails fast for a moment after a failure, then tries again" do
+      calls = 0
+      allow(described_class).to receive(:register_mosaic) { (calls += 1) == 1 ? raise("HTTP 503") : "back" }
+
+      2.times { expect { described_class.mosaic_id }.to raise_error(described_class::MosaicUnavailable) }
+      expect(calls).to eq(1)
+      travel_to(1.minute.from_now) { expect(described_class.mosaic_id).to eq("back") }
+    end
+  end
+
   it "stores a fetched tile under its z/x/y key" do
     allow(described_class).to receive(:fetch).with(18, 1, 2, ImagerySource::NAIP).and_return("jpeg bytes")
 

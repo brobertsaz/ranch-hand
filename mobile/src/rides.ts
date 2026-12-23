@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { Alert } from 'react-native';
 
 import { db, getState, newId, setState, transaction, write } from './db';
 import { distanceMeters, type LngLat } from './format';
@@ -9,6 +10,7 @@ import { palette } from './theme';
 // Each fix lands in ride_points; Stop folds them into one rides row that syncs to the crew.
 const RIDE_TASK = 'ranch-hand-ride';
 const ACTIVE_KEY = 'active_ride';
+const BACKGROUND_ASKED_KEY = 'background_location_asked';
 
 // Fixes worse than this are noise under trees and in draws; they'd zig-zag the track
 const MAX_ACCURACY_METERS = 40;
@@ -54,11 +56,35 @@ export async function activeRide(): Promise<ActiveRide | null> {
   return json ? (JSON.parse(json) as ActiveRide) : null;
 }
 
+// "Allow all the time" keeps recording if Android stops the app; without it the notification keeps it alive, so
+// a no is fine. Said in our words before the phone asks (Google Play requires that), and only once: a hand who
+// said no isn't asked again on every ride.
+async function askForBackground(): Promise<void> {
+  try {
+    const { granted, canAskAgain } = await Location.getBackgroundPermissionsAsync();
+    if (granted || !canAskAgain || (await getState(BACKGROUND_ASKED_KEY))) return;
+    const yes = await new Promise<boolean>((resolve) =>
+      Alert.alert(
+        'Keep recording in your pocket?',
+        'Ranch Hand collects your location to draw your ride, even when the app is closed or not in use. It only does this between Start and Stop, and the finished ride is shared with your crew. If your phone asks, pick "Allow all the time".',
+        [
+          { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Continue', onPress: () => resolve(true) },
+        ],
+        { cancelable: false },
+      ),
+    );
+    await setState(BACKGROUND_ASKED_KEY, 'yes');
+    if (yes) await Location.requestBackgroundPermissionsAsync();
+  } catch {
+    // The ride still records with the app open or its notification up
+  }
+}
+
 export async function startRide(): Promise<ActiveRide> {
   const foreground = await Location.requestForegroundPermissionsAsync();
   if (!foreground.granted) throw new Error('Ranch Hand needs Location to record a ride.');
-  // "Allow all the time" keeps recording if Android stops the app; without it the notification keeps it alive
-  await Location.requestBackgroundPermissionsAsync().catch(() => null);
+  await askForBackground();
 
   const ride = { id: newId(), startedAt: Date.now() };
   // Saved first so the task's very first fixes have a ride to belong to, then taken back if recording

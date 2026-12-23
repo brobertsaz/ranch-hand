@@ -9,6 +9,10 @@ export const GPS_ONLY_OK = { mayShowUserSettingsDialog: false } as const;
 const LAST_KNOWN_MAX_AGE_MS = 60_000;
 const LAST_KNOWN_MAX_METERS = 100;
 
+// Looser than this is shown as a rough spot; looser than the second, saving asks first
+export const ROUGH_METERS = 50;
+export const WRONG_PASTURE_METERS = 200;
+
 // stale: not a fresh fix but the phone's last known position, recent and tight enough to use. Say so on screen.
 export type Located = { fix: Location.LocationObject; stale: boolean };
 

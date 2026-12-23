@@ -11,7 +11,7 @@ module Api
         photo = current_ranch.photos.live.find(params[:photo_id])
         return head :not_found unless photo.file.attached?
 
-        redirect_to rails_blob_url(photo.file, disposition: "inline"), allow_other_host: false
+        redirect_to rails_blob_url(photo.file, disposition: "inline", expires_in: 10.minutes), allow_other_host: false
       end
 
       def update

@@ -12,7 +12,7 @@ module Api
     class DevicesController < BaseController
       skip_before_action :authenticate_member!, only: :create
       # A code is six characters; this keeps anyone from walking through them
-      rate_limit to: 10, within: 1.minute, only: :create
+      rate_limit to: 10, within: 1.minute, by: CLIENT_IP, only: :create
 
       def create
         ranch = Ranch.find_by!(invite_code: params.require(:invite_code).to_s.strip.upcase)

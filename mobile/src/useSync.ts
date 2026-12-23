@@ -26,7 +26,7 @@ export type SyncState = {
 // While the app is open and has signal, pick up the crew's changes this often without anyone tapping Sync
 const PERIODIC_SYNC_MS = 3 * 60_000;
 
-const SYNCED_TABLES = ['waypoints', 'observations', 'photos', 'rides'];
+const SYNCED_TABLES = ['waypoints', 'observations', 'photos', 'rides', 'pastures'];
 
 export function signedOutText(signedOut: SignedOut, ranchName: string): string {
   return signedOut === 'removed' ? `This phone was removed from ${ranchName}.` : 'This phone is no longer signed in.';

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { LngLat } from '../format';
 import { colors, palette } from '../theme';
+import LiveImagery from './LiveImagery';
 
 type Props = { mapStyle: string; lngLat: LngLat; color: string; square?: boolean };
 
@@ -25,6 +26,7 @@ export default function MiniMap({ mapStyle, lngLat, color, square = false }: Pro
         compass={false}
       >
         <Camera initialViewState={{ center: lngLat, zoom: 15 }} />
+        <LiveImagery />
         <Marker lngLat={lngLat}>
           <View style={[styles.pin, { backgroundColor: color, borderRadius: square ? 4 : 8 }]} />
         </Marker>

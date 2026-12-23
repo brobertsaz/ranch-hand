@@ -4,7 +4,8 @@
 # An updated record can carry "_changed", the names of the fields this phone edited since it last synced
 # the row, and only those are applied. So a note typed offline doesn't undo a teammate's resolve that
 # synced in the meantime, whichever of the two arrives first. Without "_changed" (an older app) the whole
-# record is applied, and a created record always is.
+# record is applied, and so is a record the server hasn't seen. A created record it already has is a resend
+# (the phone never heard back the first time), so it merges like an update.
 #
 # Each record is applied on its own. One that can't be (invalid, pointing at something the server doesn't
 # have, an id that belongs to another ranch) is skipped and reported back; the rest still go in. An
@@ -66,7 +67,7 @@ class SyncPush
     end
 
     Array(changes["updated"]).each do |raw|
-      attempt(table, raw["id"]) { save(model, raw, merge: true) }
+      attempt(table, raw["id"]) { save(model, raw) }
     end
 
     Array(changes["deleted"]).each do |id|
@@ -109,14 +110,14 @@ class SyncPush
     raise Rejected, "id must be text of 1 to #{Syncable::ID_LIMIT} characters"
   end
 
-  def save(model, raw, merge: false)
+  def save(model, raw)
     record = find_or_build(model, raw["id"])
     return if record.deleted_at?
 
     attributes = attributes_for(model, raw)
     # An update for a record the server never got (its create was rejected, say) goes in whole, as a create.
     # Only a list counts: older apps send "_changed" as a counter or an empty string.
-    if merge && record.persisted? && raw["_changed"].is_a?(Array)
+    if record.persisted? && raw["_changed"].is_a?(Array)
       attributes = attributes.slice(*fields_to_merge(model, raw["_changed"]))
       # Nothing this phone changed, so nothing to save and no new updated_at to send every other phone
       return if attributes.empty?

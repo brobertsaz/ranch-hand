@@ -245,7 +245,7 @@ export default function SetupScreen({ notice = null, onJoined }: { notice?: stri
                 onChangeText={(text) => setInviteCode(text.toUpperCase())}
                 autoCapitalize="characters"
                 autoCorrect={false}
-                placeholder="K7PQ2M"
+                placeholder="6 characters"
                 testID="invite-code"
                 placeholderTextColor={colors.placeholder}
                 accessibilityLabelledBy="code-label"

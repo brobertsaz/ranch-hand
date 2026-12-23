@@ -270,6 +270,18 @@ RSpec.describe "Sync", type: :request do
       expect(rejected.sole).to include("id" => "odd", "reason" => "Observed at can't be blank")
     end
 
+    # The phone never heard back the first time, so it sends the pin as new again
+    it "doesn't reopen a resolved pin when a phone resends it as new" do
+      mate = create(:member, ranch: member.ranch, name: "Jess")
+      push({ observations: { created: [ raw_observation("sent", _changed: []) ], updated: [], deleted: [] } })
+      Observation.find("sent").update!(status: :resolved, resolved_by: mate, resolved_at: Time.current)
+
+      push({ observations: { created: [ raw_observation("sent", _changed: [ "note" ], note: "Left hind, swollen") ], updated: [], deleted: [] } })
+
+      expect(rejected).to eq([])
+      expect(Observation.find("sent")).to have_attributes(status: "resolved", resolved_by: mate, note: "Left hind, swollen")
+    end
+
     it "takes the same new record twice at once as a create and then an update" do
       # The other request's row lands between this one's lookup and its insert
       lookups = 0
@@ -695,10 +707,10 @@ RSpec.describe "Sync", type: :request do
       expect(Observation.find("neverseen")).to have_attributes(note: "First time here", kind: "sick_animal", tag_number: "1234", member: member)
     end
 
-    it "applies a created record whole even with a list" do
+    it "merges a created record it already has, since that's a resend" do
       push({ observations: { created: [ raw_observation(observation.id, note: "Again", tag_number: "55", _changed: [ "note" ]) ], updated: [], deleted: [] } })
 
-      expect(observation.reload).to have_attributes(note: "Again", tag_number: "55")
+      expect(observation.reload).to have_attributes(note: "Again", tag_number: "1234")
     end
 
     it "merges places and rides the same way" do

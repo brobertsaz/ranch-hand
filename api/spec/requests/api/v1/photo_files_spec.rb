@@ -18,6 +18,26 @@ RSpec.describe "Photo files", type: :request do
     expect(photo.uploaded_at).to be_present
   end
 
+  it "is the only way to upload: Active Storage's own endpoint, which asks for no sign-in, is shut" do
+    expect {
+      post "/rails/active_storage/direct_uploads", as: :json,
+        params: { blob: { filename: "x.txt", byte_size: 3, checksum: "x", content_type: "text/plain" } }
+    }.not_to change(ActiveStorage::Blob, :count)
+
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "hands out a link to the photo that stops working after a while" do
+    upload(jpeg)
+    get "/api/v1/photos/#{photo.id}/file", headers: auth_headers(member)
+    link = response.location
+
+    get link
+    expect(response).to have_http_status(:redirect)
+    travel_to(1.hour.from_now) { get link }
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "rejects an empty body" do
     upload("")
 

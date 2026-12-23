@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import { useNetworkState } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppButton from '../components/AppButton';
@@ -12,7 +12,8 @@ import { createObservation, getState, KINDS, liveWaypoints, newId, normalizeTag,
 import { buzzSuccess, buzzTap } from '../haptics';
 import { clockParts, formatDistance } from '../format';
 import { composeNote, initialStatus, nearestPlace, nextPlaceName, PLACE_KIND, WAYPOINT_INFO } from '../kinds';
-import { locate, type Located } from '../locate';
+import { locate, ROUGH_METERS, WRONG_PASTURE_METERS, type Located } from '../locate';
+import { explainLocationOff } from '../locationHelp';
 import { keepPhoto, photoFile, shrinkPhoto } from '../photoFiles';
 import { tagHint } from '../tags';
 import { colors, fonts, palette, radius, sync, textSize, touch } from '../theme';
@@ -26,6 +27,9 @@ type Props = { memberId: string; onDone: (saved: boolean) => void; ref?: Ref<Cap
 
 // When Save has to ask the sky again, it waits this long, not locate's full 20 s: the hand is standing there
 const SAVE_LOCATE_MS = 10_000;
+
+// A fix older than this when the shutter goes is taken again
+const FIX_FRESH_MS = 10_000;
 
 // sync_state key for the kind this phone logged last
 const LAST_KIND = 'last_kind';
@@ -76,11 +80,14 @@ export default function CaptureScreen({ memberId, onDone, ref }: Props) {
   const newPlaceName = placeKind ? nextPlaceName(waypoints, placeKind) : '';
   const mode: PlaceMode = placeMode ?? (nearby ? 'existing' : 'new');
 
-  function placeChoice(): PlaceChoice {
-    if (!placeKind) return null;
-    if (mode === 'existing' && nearby) return { waypointId: nearby.waypoint.id };
-    if (mode === 'new') return { create: { kind: placeKind, name: newPlaceName } };
-    return null;
+  // Worked out from the position being saved, not the one on screen: Save can wait for a fix, and a check made
+  // at Creek tank before GPS came in must still find Creek tank instead of adding a second place there.
+  async function placeChoice({ coords }: Location.LocationObject): Promise<PlaceChoice> {
+    if (!placeKind || placeMode === 'none') return null;
+    const places = await liveWaypoints();
+    const near = nearestPlace(places, placeKind, [coords.longitude, coords.latitude]);
+    if (near && placeMode !== 'new') return { waypointId: near.waypoint.id };
+    return { create: { kind: placeKind, name: nextPlaceName(places, placeKind) } };
   }
 
   // One locate at a time. Each call is a fresh try, so "try again" really does try again.
@@ -117,6 +124,8 @@ export default function CaptureScreen({ memberId, onDone, ref }: Props) {
       // Taken near full quality and compressed once, when it's shrunk: two lossy passes would smear the tag
       const picture = await camera.current?.takePictureAsync({ quality: 0.9 });
       if (!picture) return;
+      // The pin goes where the photo was taken. The camera may have been open for a while on the way here.
+      if (!locating.current && (!fix || fix === 'pending' || Date.now() - fix.timestamp > FIX_FRESH_MS)) findFix(SAVE_LOCATE_MS);
       const id = newId();
       const file = await keepPhoto(await shrinkPhoto(picture.uri), id);
       buzzTap();
@@ -158,10 +167,10 @@ export default function CaptureScreen({ memberId, onDone, ref }: Props) {
 
   useImperativeHandle(ref, () => ({ requestClose }));
 
-  // The fix already on screen, else the locate in flight, else a fresh try. locate itself falls back to the
+  // The locate in flight, else the fix already on screen, else a fresh try. locate itself falls back to the
   // last known position, but only a recent and accurate one.
   async function fixForSave(): Promise<Location.LocationObject | null> {
-    if (fix && fix !== 'pending') return fix;
+    if (!locating.current && fix && fix !== 'pending') return fix;
     const waited = locating.current ? await locating.current : null;
     return (waited ?? (await findFix(SAVE_LOCATE_MS)))?.fix ?? null;
   }
@@ -173,12 +182,15 @@ export default function CaptureScreen({ memberId, onDone, ref }: Props) {
       const result = await fixForSave();
       if (!result) {
         // Nothing is thrown away: the photo and the form stay up for another try
+        if (await explainLocationOff("This isn't saved yet, and your photo and notes are still here.")) return;
         Alert.alert(
           'No GPS fix',
           "The phone can't tell where you are right now, so this isn't saved yet. Your photo and notes are still here. Step into the open and tap Drop the pin again.",
         );
         return;
       }
+      const accuracy = result.coords.accuracy ?? 0;
+      if (accuracy > WRONG_PASTURE_METERS && !(await saveRoughSpot(accuracy))) return;
       await createObservation(
         {
           kind,
@@ -194,7 +206,7 @@ export default function CaptureScreen({ memberId, onDone, ref }: Props) {
         },
         photo?.id ?? null,
         memberId,
-        placeChoice(),
+        await placeChoice(result),
       );
       buzzSuccess();
       // The next log starts here. Losing this is harmless, so it never holds up the save.
@@ -205,6 +217,21 @@ export default function CaptureScreen({ memberId, onDone, ref }: Props) {
     } finally {
       setSaving(false);
     }
+  }
+
+  // Resolves true to save anyway. Trying again drops the bad fix, so the next Save asks the sky afresh.
+  function saveRoughSpot(accuracy: number): Promise<boolean> {
+    return new Promise((resolve) =>
+      Alert.alert(
+        'This spot is a rough guess',
+        `Your phone only knows where you are to within ${formatDistance(accuracy)}, so the pin could land in the wrong pasture. Step into the open, or check that precise location is on for Ranch Hand.`,
+        [
+          { text: 'Save anyway', onPress: () => resolve(true) },
+          { text: 'Try again', onPress: () => { findFix(SAVE_LOCATE_MS); resolve(false); } },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      ),
+    );
   }
 
   if (step === 'tag') {
@@ -255,7 +282,12 @@ export default function CaptureScreen({ memberId, onDone, ref }: Props) {
         <StatusBar style="light" />
         <Icon name="camera" size={40} color={colors.chromeText} />
         <Text style={styles.permissionText}>Ranch Hand needs the camera to photograph the ear tag.</Text>
-        <AppButton title="Allow camera" onPress={requestPermission} />
+        {/* Once the phone has been told no for good, asking again does nothing; only its settings can undo that */}
+        {permission && !permission.canAskAgain ? (
+          <AppButton title="Open phone settings" onPress={() => Linking.openSettings()} />
+        ) : (
+          <AppButton title="Allow camera" onPress={requestPermission} />
+        )}
         <AppButton title="Log without a photo" variant="chrome" onPress={() => setStep('tag')} />
         <AppButton title="Cancel" variant="chrome" onPress={cancel} />
       </View>
@@ -285,8 +317,8 @@ function CameraStep({ camera, fix, staleFix, onShoot, onSkip, onClose }: CameraS
     fix === 'pending'
       ? { label: 'Finding GPS…', color: sync.pending }
       : fix
-        ? staleFix
-          ? { label: `Last known ±${Math.round(fix.coords.accuracy ?? 0)} m`, color: sync.pending }
+        ? staleFix || (fix.coords.accuracy ?? 0) > ROUGH_METERS
+          ? { label: `${staleFix ? 'Last known' : 'Rough GPS'} ±${Math.round(fix.coords.accuracy ?? 0)} m`, color: sync.pending }
           : { label: `GPS ±${Math.round(fix.coords.accuracy ?? 0)} m`, color: sync.synced }
         : { label: 'No GPS', color: sync.failed };
 
