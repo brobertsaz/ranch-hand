@@ -81,7 +81,7 @@ class Ranch < ApplicationRecord
       attachments.delete_all
       # In the order the foreign keys allow: photos, then what they hang off, members last
       Device.where(member_id: members.select(:id)).delete_all
-      [ Photo, Observation, Ride, Waypoint, MapArea, Member ].each { |model| model.where(ranch_id: id).delete_all }
+      [ Photo, Observation, Ride, Waypoint, Pasture, MapArea, Member ].each { |model| model.where(ranch_id: id).delete_all }
       delete
     end
     photo_blobs.each(&:purge_later)

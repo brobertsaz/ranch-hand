@@ -108,6 +108,18 @@ describe('push', () => {
     expect(await row('observations', 'o1')).toMatchObject({ _status: 'synced', _edited: '|' });
   });
 
+  it('says which fields were edited on a new record too, so a resend is told apart from an edit', async () => {
+    const plain = await logObservation();
+    const edited = await logObservation();
+    await db.setObservationStatus(edited, 'resolved', 'me');
+    serverHas();
+    await sync.sync(device);
+
+    const created = pushed().observations.created;
+    expect(created.find((o) => o.id === plain)).toMatchObject({ _changed: [] });
+    expect(created.find((o) => o.id === edited)).toMatchObject({ _changed: ['status'], tag_number: '1147' });
+  });
+
   it('keeps an edit made while the push was in flight, and sends it next time', async () => {
     const id = await logObservation();
     serverHas();

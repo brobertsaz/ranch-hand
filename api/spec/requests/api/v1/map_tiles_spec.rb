@@ -24,6 +24,33 @@ RSpec.describe "Map tiles", type: :request do
     NaipTiles.storage.delete(NaipTiles.key(19, 1, 2, "mt-naip-2025"))
   end
 
+  describe "live close-ups" do
+    it "sends the phone to the NAIP tile, for an hour at most" do
+      allow(NaipTiles).to receive(:mosaic_id).and_return("abc")
+
+      get "/api/v1/map/live/18/57163/97443.jpg"
+
+      expect(response).to redirect_to(NaipTiles.live_url(18, 57163, 97443))
+      expect(response.location).to start_with("https://planetarycomputer.microsoft.com/api/data/v1/mosaic/abc/tiles/WebMercatorQuad/18/57163/97443@1x?")
+      expect(response.headers["Cache-Control"]).to eq("max-age=3600, public")
+    end
+
+    it "answers 503, uncached, when there's no mosaic to point at" do
+      allow(NaipTiles).to receive(:mosaic_id).and_raise(NaipTiles::MosaicUnavailable)
+
+      get "/api/v1/map/live/18/57163/97443.jpg"
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.headers["Cache-Control"]).not_to include("public")
+    end
+
+    it "only covers the zooms the USGS map doesn't" do
+      get "/api/v1/map/live/16/1/1.jpg"
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it "answers 404 for a tile that was never rendered" do
     get "/api/v1/map/tiles/18/1/1.jpg"
 

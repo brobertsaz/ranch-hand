@@ -4,5 +4,7 @@
 # Use this to limit dissemination of sensitive information.
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
-  :passw, :email, :secret, :token, :invite_code, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc
+  :passw, :email, :secret, :token, :invite_code, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
+  # A crew's notes, pins and tracks, and the map key: whole sync payloads, plus the bare names elsewhere
+  /\Achanges\z/, /\A(lat|lng|west|south|east|north|key)\z/
 ]

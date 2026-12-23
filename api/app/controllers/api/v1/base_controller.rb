@@ -10,6 +10,10 @@ module Api
         render json: { error: error.record.errors.full_messages.to_sentence }, status: :unprocessable_content
       end
 
+      # Railway's proxy reaches us from a few addresses of its own, which is all remote_ip sees, so limits keyed
+      # on it would be shared by everyone. The proxy puts the caller's address in X-Real-IP, over any they sent.
+      CLIENT_IP = -> { request.headers["X-Real-IP"].presence || request.remote_ip }
+
       private
 
       attr_reader :current_member, :current_device

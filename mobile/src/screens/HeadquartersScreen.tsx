@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, estimateAround, setHeadquarters, sharpenAround, type SharpenEstimate } from '../api';
 import AppButton from '../components/AppButton';
+import LiveImagery, { MAX_MAP_ZOOM } from '../components/LiveImagery';
 import Logo from '../components/Logo';
 import { locate } from '../locate';
 import { mapStyleUrl, type Device } from '../settings';
@@ -132,7 +133,8 @@ export default function HeadquartersScreen({ device, onDone }: { device: Device;
             attribution={false}
             onRegionDidChange={(e) => setCenter([e.nativeEvent.center[0], e.nativeEvent.center[1]])}
           >
-            <Camera initialViewState={start} />
+            <Camera initialViewState={start} maxZoom={MAX_MAP_ZOOM} />
+            <LiveImagery apiUrl={device.apiUrl} />
             <GeoJSONSource id="added-squares" data={squares(added)}>
               <Layer type="line" id="added-squares-line" paint={{ 'line-color': palette.canvas, 'line-width': 2.5 }} />
             </GeoJSONSource>

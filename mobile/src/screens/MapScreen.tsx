@@ -2,12 +2,13 @@ import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef, type MapRef 
 import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppButton from '../components/AppButton';
 import Icon, { type IconName } from '../components/Icon';
 import Chip from '../components/Chip';
+import LiveImagery, { MAX_MAP_ZOOM } from '../components/LiveImagery';
 import LayersSheet from '../components/LayersSheet';
 import { PEEK_HEIGHT, PeekCard, PlacePeekCard } from '../components/PeekCard';
 import Pin from '../components/Pin';
@@ -32,6 +33,7 @@ import { useIsOwner, useMemberNames, who } from '../members';
 import { crewNews, isNew, newsSeenAt } from '../news';
 import { KIND_INFO, nextPlaceName, WAYPOINT_INFO } from '../kinds';
 import { GPS_ONLY_OK, locate, type Located } from '../locate';
+import { explainLocationOff } from '../locationHelp';
 import { deleteAccount, errorText, leaveCrew, type MapArea } from '../api';
 import { deleteAllPhotos, photoFile } from '../photoFiles';
 import { unregisterFromPush, usePush } from '../push';
@@ -51,6 +53,7 @@ import RidesScreen from './RidesScreen';
 import WaypointScreen from './WaypointScreen';
 
 const BASE_KEY = 'map_base';
+const OFFLINE_NUDGE_KEY = 'offline_nudge';
 // Pins closer than this overlap on screen at field zoom levels
 const ALSO_HERE_METERS = 30;
 
@@ -111,6 +114,11 @@ export default function MapScreen({ device, onSignOut }: Props) {
   // MapLibre reads the style (which lists the ready sharp areas) once, when the map mounts. Bumping mapKey remounts
   // the map so an area that turned Ready shows up, and `view` puts the camera back where it was.
   const [mapKey, setMapKey] = useState(0);
+  // The map had nowhere better to open than START; the first real place that turns up takes the view (see below)
+  const openedNowhere = useRef(false);
+  const [headerHeight, setHeaderHeight] = useState(76);
+  // Null until read back
+  const [nudgeDismissed, setNudgeDismissed] = useState<boolean | null>(null);
   const [view, setView] = useState<{ center: [number, number]; zoom: number } | null>(null);
   // MapLibre on iOS only applies initialViewState at the map's first layout. Our camera mounts after that (it waits
   // for `start`), so there the map would open on the whole world. Once the map has loaded, put the camera where it
@@ -151,7 +159,8 @@ export default function MapScreen({ device, onSignOut }: Props) {
     const sub = onDatabaseChange(['observations', 'waypoints', 'rides', 'pastures'], reload);
     // No fix (location off, or a phone that never had one): open on the newest pin so the crew's work is in view
     Location.requestForegroundPermissionsAsync()
-      .then(({ granted }) => (granted ? Location.getLastKnownPositionAsync() : null))
+      // Some phones never answer when they have no position to give, and the map waits on this
+      .then(({ granted }) => (granted ? Promise.race([Location.getLastKnownPositionAsync(), new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000))]) : null))
       .catch(() => null)
       .then(async (fix) => {
         if (fix) {
@@ -159,6 +168,7 @@ export default function MapScreen({ device, onSignOut }: Props) {
           return setStart([fix.coords.longitude, fix.coords.latitude]);
         }
         const [newest] = await liveObservations();
+        openedNowhere.current = !newest;
         setStart(newest ? [newest.longitude, newest.latitude] : START);
       });
     getState(BASE_KEY).then((saved) => saved === 'topo' && setBase('topo'));
@@ -172,6 +182,50 @@ export default function MapScreen({ device, onSignOut }: Props) {
     setMapKey((k) => k + 1);
   }, []);
   const offline = useOfflineMaps({ device, map, sheetOpen: layersOpen, online: syncState.online, onReadyAreasChanged: reloadStyle });
+
+  // A new hand's phone has nothing on it until the first sync, and may have no fix either, so the map opens on
+  // START. Once, when the ranch's work, its sharp areas or a fix arrives, go there.
+  const { areas: sharpAreas, hasOfflineMap } = offline;
+  useEffect(() => {
+    if (!openedNowhere.current || !start) return;
+    const pin = observations[0] ?? waypoints[0];
+    const area = sharpAreas[0];
+    const home: LngLat | null = pin ? [pin.longitude, pin.latitude] : area ? [(area.west + area.east) / 2, (area.south + area.north) / 2] : here;
+    // On iOS a jump before the map has loaded is lost, so wait for it
+    if (!home || loadedKey !== mapKey) return;
+    openedNowhere.current = false;
+    camera.current?.jumpTo({ center: home, zoom: 14 });
+  }, [start, observations, waypoints, sharpAreas, here, loadedKey, mapKey]);
+  useEffect(() => {
+    if (!start || !openedNowhere.current) return;
+    locate().then((found) => found && setHere((current) => current ?? [found.fix.coords.longitude, found.fix.coords.latitude])).catch(() => {});
+  }, [start]);
+
+  // Out of range with nothing saved the map is blank, and by then it's too late to download it
+  useEffect(() => {
+    getState(OFFLINE_NUDGE_KEY).then((dismissed) => setNudgeDismissed(!!dismissed));
+  }, []);
+  const nudgeOffline = hasOfflineMap === false && nudgeDismissed === false;
+  const closeNudge = () => {
+    setNudgeDismissed(true);
+    setState(OFFLINE_NUDGE_KEY, 'dismissed').catch(() => {});
+  };
+
+  // Android's back button undoes the last thing opened on the map, and leaves the app only from the bare map.
+  // Modals and sheets hear it themselves.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (placing) setPlacing(null);
+      else if (filtersOpen) setFiltersOpen(false);
+      else if (tab !== 'map') setTab('map');
+      else if (selectedId) setSelectedId(null);
+      else if (rideState.shownRide) rideState.show(null);
+      else if (pastureId) setPastureId(null);
+      else return false;
+      return true;
+    });
+    return () => sub.remove();
+  }, [placing, filtersOpen, tab, selectedId, rideState, pastureId]);
 
   const placeIds = useMemo(() => new Set(waypoints.map((w) => w.id)), [waypoints]);
   // A check made at a place shows through the place's pin, not a pin of its own
@@ -248,6 +302,8 @@ export default function MapScreen({ device, onSignOut }: Props) {
   // While riding or following, a sheet takes the tab bar's place on the map
   const riding = !!ride && tab === 'map';
   const following = !riding && !!followRide && tab === 'map';
+  // Under the header, however tall the phone's text size makes it
+  const controlsTop = insets.top + 8 + (riding || following ? 0 : headerHeight + 8);
   const bottomInset = riding || following ? sheetHeight : tabBarHeight;
   const pinsDropped = ride ? observations.filter((o) => o.member_id === device.memberId && o.observed_at >= ride.startedAt).length : 0;
   // Still to go up. A record the server turned down isn't waiting; Settings lists those.
@@ -435,7 +491,8 @@ export default function MapScreen({ device, onSignOut }: Props) {
       if (inside) fitPasture(parseOutline(inside));
       else camera.current?.flyTo({ center: point, zoom: 15 });
     } catch {
-      Alert.alert('No location yet', 'Turn on Location for Ranch Hand, or step into the open for a GPS fix.');
+      if (await explainLocationOff('The map needs it to show where you are.')) return;
+      Alert.alert('No location yet', 'Step into the open for a GPS fix, then try again.');
     }
   }
 
@@ -633,7 +690,8 @@ export default function MapScreen({ device, onSignOut }: Props) {
         }}
         onLongPress={(e) => !placing && startPlacing([e.nativeEvent.lngLat[0], e.nativeEvent.lngLat[1]], null)}
       >
-        {start && <Camera ref={camera} initialViewState={view ?? { center: start, zoom: 14 }} trackUserLocation={following ? 'default' : undefined} />}
+        {start && <Camera ref={camera} maxZoom={MAX_MAP_ZOOM} initialViewState={view ?? { center: start, zoom: 14 }} trackUserLocation={following ? 'default' : undefined} />}
+        {base === 'aerial' && <LiveImagery apiUrl={device.apiUrl} />}
         {/* Above the sharp areas too, which the style ends with aerial-top */}
         {base === 'topo' && <Layer type="raster" id="topo" source="topo" afterId="aerial-top" paint={TOPO_PAINT} />}
         {/* An earthy wash over the base map, so it reads as ranch ground in the app's palette, not a stock street map */}
@@ -733,7 +791,7 @@ export default function MapScreen({ device, onSignOut }: Props) {
         </View>
       ) : (
         <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-          <View style={styles.header}>
+          <View style={styles.header} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
             <View style={styles.headerText}>
               <Text style={styles.ranch} numberOfLines={1} accessibilityRole="header">{device.ranchName}</Text>
               <Text style={styles.counts}>
@@ -745,7 +803,7 @@ export default function MapScreen({ device, onSignOut }: Props) {
         </View>
       )}
 
-      <View style={[styles.controls, { top: insets.top + (riding || following ? 8 : 92) }]}>
+      <View style={[styles.controls, { top: controlsTop }]}>
         {/* One button instead of a row across the map; while a filter is on it wears that kind's icon */}
         <Pressable
           onPress={() => setFiltersOpen((open) => !open)}
@@ -778,8 +836,8 @@ export default function MapScreen({ device, onSignOut }: Props) {
         )}
       </View>
 
-      {filtersOpen && !riding && !following && (
-        <View style={[styles.filterMenu, { top: insets.top + 92 }]} accessibilityRole="radiogroup" accessibilityLabel="Show on the map">
+      {filtersOpen && (
+        <View style={[styles.filterMenu, { top: controlsTop }]} accessibilityRole="radiogroup" accessibilityLabel="Show on the map">
           <FilterOption label="Everything" icon="all" color={palette.canvas} onColor={palette.pine} on={filter === 'all'} onPress={() => pickFilter('all')} />
           {KINDS.map((k) => (
             <FilterOption
@@ -940,6 +998,15 @@ export default function MapScreen({ device, onSignOut }: Props) {
           onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
         />
       )}
+      {nudgeOffline && syncState.online && savedAt === null && tab === 'map' && !riding && !following && !placing && !selected && !selectedPlace && !shownRide && !shownPasture && (
+        <View style={[styles.nudge, { bottom: bottomInset + 48 }]}>
+          <Text style={styles.nudgeText}>No map saved for when you lose signal</Text>
+          <AppButton title="Save one" onPress={() => setLayersOpen(true)} />
+          <Pressable onPress={closeNudge} accessibilityRole="button" accessibilityLabel="Don't remind me" style={styles.nudgeClose}>
+            <Icon name="close" size={20} color={colors.chromeText} strokeWidth={2.4} />
+          </Pressable>
+        </View>
+      )}
       {savedAt !== null && !placing && (
         <SavedBanner savedAt={savedAt} online={syncState.online} bottom={bottomInset + 12} onHide={() => setSavedAt(null)} />
       )}
@@ -1085,10 +1152,10 @@ export default function MapScreen({ device, onSignOut }: Props) {
           onDeleteAccount={deleteMyAccount}
           onClose={() => setSettingsOpen(false)}
         />
-      </Modal>
-
-      <Modal visible={helpOpen} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={() => setHelpOpen(false)}>
-        <HelpScreen onClose={() => setHelpOpen(false)} />
+        {/* Inside Settings, not beside it: iOS won't put up a second Modal next to one that's already showing */}
+        <Modal visible={helpOpen} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={() => setHelpOpen(false)}>
+          <HelpScreen onClose={() => setHelpOpen(false)} />
+        </Modal>
       </Modal>
 
       <LayersSheet visible={layersOpen} onClose={closeLayers} base={base} onBase={chooseBase} offline={offline} isOwner={isOwner} onShowArea={showArea} />
@@ -1157,6 +1224,12 @@ const styles = StyleSheet.create({
   control: { width: touch.min, height: touch.min, borderRadius: 14, backgroundColor: colors.chrome, alignItems: 'center', justifyContent: 'center' },
   alsoHere: { position: 'absolute', left: 12, right: 12 },
   alsoHereLabel: { alignSelf: 'center', color: palette.white, fontSize: textSize.meta, fontWeight: '800', textShadowColor: 'rgba(0, 0, 0, 0.7)', textShadowRadius: 4 },
+  nudge: {
+    ...shadow, position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 8, paddingLeft: 16, paddingRight: 4,
+    backgroundColor: colors.chrome, borderRadius: radius.lg,
+  },
+  nudgeText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.chromeText },
+  nudgeClose: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   rideCardTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 25, color: colors.text },
   rideCardSmall: { fontSize: textSize.meta, color: colors.textMuted },
   rideCard: {

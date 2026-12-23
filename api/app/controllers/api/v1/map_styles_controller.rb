@@ -10,6 +10,10 @@ module Api
       # USGS Topo (contours, creeks, section lines), also public domain and also cached to zoom 16
       DEFAULT_TOPO_TILE_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}".freeze
 
+      # Drawn at half size, so a phone's dense screen gets the next zoom's detail instead of a stretched tile.
+      # Topo stays at 256: its place names are part of the picture and would shrink with it.
+      AERIAL_TILE_SIZE = 128
+
       def show
         # The app puts its ranch's map key in the style URL (MapLibre won't send our header on Android) so the
         # style can add the ranch's sharp areas. Without one, the plain style. The key opens nothing else: the
@@ -33,7 +37,7 @@ module Api
             imagery: {
               type: "raster",
               tiles: [ ENV.fetch("MAP_TILE_URL", DEFAULT_TILE_URL) ],
-              tileSize: 256,
+              tileSize: AERIAL_TILE_SIZE,
               maxzoom: ENV.fetch("MAP_TILE_MAXZOOM", 16).to_i,
               attribution: "USGS The National Map"
             },
@@ -71,7 +75,7 @@ module Api
         {
           type: "raster",
           tiles: [ tile_url(area.imagery) ],
-          tileSize: 256,
+          tileSize: AERIAL_TILE_SIZE,
           minzoom: NaipTiles::MIN_ZOOM,
           maxzoom: area.max_zoom,
           bounds: area.bounds.values_at(:west, :south, :east, :north),

@@ -26,6 +26,8 @@ type Options = {
 // asking the server to sharpen or remove an area
 export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasChanged }: Options) {
   const [pack, setPack] = useState<string>('No offline area yet');
+  // Null until the phone's saved maps have been counted
+  const [hasOfflineMap, setHasOfflineMap] = useState<boolean | null>(null);
   const readyKey = useRef<string | null>(null);
   const [downloading, setDownloading] = useState<number | null>(null);
   // What's downloading ('view' or a sharp area's id), so the progress shows on the button that was tapped
@@ -46,6 +48,7 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
     });
     OfflineManager.setTileCountLimit(TILE_LIMIT);
     OfflineManager.getPacks().then(async (packs) => {
+      setHasOfflineMap(packs.length > 0);
       const last = packs.at(-1);
       if (last) setPack(describePack(await last.status()));
       setSavedAreas(new Set(packs.map((p) => p.metadata?.savedKey).filter((key): key is string => typeof key === 'string')));
@@ -99,13 +102,13 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
       Alert.alert('Area too big', `About ${tiles.usgs} tiles. Zoom in until it's under ${VIEW_USGS_LIMIT}.`);
       return;
     }
-    savePack(bounds, tiles.total, `At least ${MIN_PACK_SPAN_KM} km across around this view.`);
+    savePack(bounds, tiles, `At least ${MIN_PACK_SPAN_KM} km across around this view.`);
   }
 
   function downloadSharpArea(area: MapArea) {
     const bounds = areaBounds(area);
     const maxZoom = area.max_zoom ?? 18;
-    savePack(bounds, estimateTiles(bounds, [{ box: bounds, maxZoom }]).total, `${area.name}, sharp to zoom ${maxZoom}.`, area);
+    savePack(bounds, estimateTiles(bounds, [{ box: bounds, maxZoom }]), `${area.name}, with its close-up photos.`, area);
   }
 
   // Asks first, since a big view can take a while to render
@@ -121,7 +124,7 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
     }
     Alert.alert(
       'Sharpen this area?',
-      `${estimate.source_name} imagery, close up to zoom ${estimate.max_zoom}. It takes about ${estimate.estimated_minutes} min. When it says Ready here, download it to have it with no signal.`,
+      `Saves close-up ${estimate.source_name} photos of it for the whole crew. It takes about ${estimate.estimated_minutes} min. When it says Ready here, download it to have it with no signal.`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Sharpen', onPress: () => startSharpen(visibleBounds) },
@@ -160,7 +163,7 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
     ]);
   }
 
-  async function savePack(bounds: [number, number, number, number], tiles: number, saved: string, area?: MapArea) {
+  async function savePack(bounds: [number, number, number, number], tiles: { sharp: number; total: number }, saved: string, area?: MapArea) {
     const key = area ? savedKey(area) : undefined;
     setDownloading(0);
     setDownloadTarget(area?.id ?? 'view');
@@ -178,18 +181,27 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
     };
 
     try {
+      // MapLibre builds a pack from its cached copy of the style when it has one, and that copy can be from before
+      // a sharp area was ready: the pack then finishes without a single close-up tile. Clearing it forces a fresh one.
+      await OfflineManager.clearAmbientCache();
       await OfflineManager.createPack(
         {
           mapStyle: mapStyleUrl(device),
           bounds,
           minZoom: PACK_MIN_ZOOM,
           maxZoom: PACK_MAX_ZOOM,
-          metadata: { name: `Area ${new Date().toISOString()}`, estimatedTiles: tiles, ...(key ? { savedKey: key } : {}) },
+          metadata: { name: `Area ${new Date().toISOString()}`, estimatedTiles: tiles.total, ...(key ? { savedKey: key } : {}) },
         },
         (pack, status) => {
           setPack(describePack(status));
           setDownloading(status.percentage);
           if (status.state === 'complete') {
+            setHasOfflineMap(true);
+            // Better to hear it at the house than to find out with no signal
+            if (status.completedTileCount < tiles.sharp) {
+              finish('Saved without the close-ups', 'The close-up photos didn’t come down, only the normal map. Close Ranch Hand, open it again, and download it once more.');
+              return;
+            }
             finish('Saved for offline', `${saved} ${describePack(status)}`, pack.id);
           }
         },
@@ -203,7 +215,7 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
     }
   }
 
-  return { areas, pack, downloading, downloadTarget, savedAreas, sharpening, downloadArea, downloadSharpArea, sharpenView, confirmRemoveArea };
+  return { areas, pack, hasOfflineMap, downloading, downloadTarget, savedAreas, sharpening, downloadArea, downloadSharpArea, sharpenView, confirmRemoveArea };
 }
 
 export type OfflineMaps = ReturnType<typeof useOfflineMaps>;

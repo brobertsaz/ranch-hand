@@ -40,5 +40,9 @@ module Api
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Active Storage lets anyone who can reach the server create an upload. Photos come in through
+    # PhotoFilesController, which checks who's asking, so this door stays shut.
+    config.to_prepare { ActiveStorage::DirectUploadsController.before_action { head :not_found } }
   end
 end

@@ -108,6 +108,15 @@ RSpec.describe "Account", type: :request do
       expect(ActiveStorage::Blob.service.exist?(blob_key)).to be(false)
     end
 
+    it "takes the pastures too" do
+      create(:pasture, ranch: ranch, member: owner)
+
+      delete_account(as: owner)
+
+      expect(response).to have_http_status(:no_content)
+      expect(Pasture.count).to eq(0)
+    end
+
     it "leaves every token of that ranch with a bare 401" do
       fill(ranch, hand)
       removed = create(:member, ranch: ranch, removed_at: 1.day.ago)

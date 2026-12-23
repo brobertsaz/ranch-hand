@@ -143,7 +143,7 @@ export function pullChanges(device: Device, lastPulledAt: number | null, signal?
 }
 
 // id is null when the server couldn't read the one it was sent
-export type Rejected = { table: 'waypoints' | 'observations' | 'photos' | 'rides'; id: string | null; reason: string };
+export type Rejected = { table: 'waypoints' | 'observations' | 'photos' | 'rides' | 'pastures'; id: string | null; reason: string };
 
 // The server applies each record separately and names the ones it turned down. An older server sends no body.
 export function pushChanges(device: Device, changes: Changes, signal?: AbortSignal) {

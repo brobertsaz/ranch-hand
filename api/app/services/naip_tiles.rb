@@ -7,11 +7,17 @@ require "net/http"
 # coverage they come from the USGS ImageServer, which has the same imagery but takes ~10 s a tile.
 # A state source's tiles come from that state's own ImageServer.
 class NaipTiles
+  # No mosaic id to be had right now
+  class MosaicUnavailable < StandardError; end
+
   MIN_ZOOM = 17
   ZOOMS = (MIN_ZOOM..18)
   PLANETARY_URL = "https://planetarycomputer.microsoft.com/api/data/v1".freeze
-  # Every NAIP scene, newest on top. Registering returns the same id for the same search.
+  # Every NAIP scene, newest on top. Registering returns an id that stops working (410) after 24 hours.
   MOSAIC_SEARCH = { collections: [ "naip" ], sortby: [ { field: "datetime", direction: "desc" } ] }.freeze
+  MOSAIC_ID_LIFE = 12.hours
+  # After a failed registration, how long to fail fast instead of tying up web threads on a service that's down
+  MOSAIC_RETRY_AFTER = 30.seconds
   EXPORT_URL = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage".freeze
   # Half the circumference of the Web Mercator world, in metres
   ORIGIN = 20_037_508.342789244
@@ -67,11 +73,16 @@ class NaipTiles
       fetch_arcgis("#{source.url}/exportImage", z, x, y)
     end
 
+    # The same NAIP tile straight from Planetary Computer, for a phone with signal to load by itself
+    # shortcut: a free public service with no uptime promise, move to our own tile cache if it throttles us
+    def live_url(z, x, y)
+      query = URI.encode_www_form(collection: "naip", assets: "image", asset_bidx: "image|1,2,3", format: "jpg")
+      "#{PLANETARY_URL}/mosaic/#{mosaic_id}/tiles/WebMercatorQuad/#{z}/#{x}/#{y}@1x?#{query}"
+    end
+
     # nil where the mosaic has no imagery; any other failure raises so the job retries
     def fetch_planetary(z, x, y)
-      uri = URI("#{PLANETARY_URL}/mosaic/#{mosaic_id}/tiles/WebMercatorQuad/#{z}/#{x}/#{y}@1x")
-      uri.query = URI.encode_www_form(collection: "naip", assets: "image", asset_bidx: "image|1,2,3", format: "jpg")
-      response = http_get(uri)
+      response = http_get(URI(live_url(z, x, y)))
       return if response.is_a?(Net::HTTPNotFound) || response.is_a?(Net::HTTPNoContent)
       raise "NAIP tile #{z}/#{x}/#{y}: Planetary Computer HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
       # A 200 with an error page would otherwise be stored, and served, as a tile for good
@@ -85,7 +96,8 @@ class NaipTiles
       uri = URI(export_url)
       uri.query = URI.encode_www_form(
         bbox: mercator_bbox(z, x, y).join(","), bboxSR: 3857, imageSR: 3857,
-        size: "256,256", format: "jpg", f: "image"
+        # The default quality smears grass and fence lines into blocks; 90 is about 1.6 times the bytes
+        size: "256,256", format: "jpg", compressionQuality: 90, f: "image"
       )
       response = http_get(uri)
       # The server answers errors with a 200 and a JSON body
@@ -95,19 +107,37 @@ class NaipTiles
       response.body
     end
 
-    # Render threads share one registration
+    # Threads share one registration, renewed well before it runs out
     def mosaic_id
       MOSAIC_LOCK.synchronize do
-        @mosaic_id ||= begin
-          uri = URI("#{PLANETARY_URL}/mosaic/register")
-          response = Net::HTTP.post(uri, MOSAIC_SEARCH.to_json, "Content-Type" => "application/json")
-          raise "Planetary Computer mosaic: HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
-          JSON.parse(response.body).fetch("id")
+        next @mosaic_id if @mosaic_id && @mosaic_registered_at > MOSAIC_ID_LIFE.ago
+        raise MosaicUnavailable, "Planetary Computer mosaic: failed a moment ago" if @mosaic_failed_at&.after?(MOSAIC_RETRY_AFTER.ago)
+
+        begin
+          @mosaic_id = register_mosaic
+          @mosaic_registered_at = Time.current
+          @mosaic_failed_at = nil
+          @mosaic_id
+        rescue StandardError => error
+          @mosaic_failed_at = Time.current
+          raise MosaicUnavailable, "Planetary Computer mosaic: #{error.message}"
         end
       end
     end
 
+    def forget_mosaic! = @mosaic_id = @mosaic_registered_at = @mosaic_failed_at = nil
+
     private
+
+    # Short timeouts: phones' tile requests wait on this
+    def register_mosaic
+      uri = URI("#{PLANETARY_URL}/mosaic/register")
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 10) do |http|
+        http.post(uri.request_uri, MOSAIC_SEARCH.to_json, "Content-Type" => "application/json")
+      end
+      raise "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+      JSON.parse(response.body).fetch("id")
+    end
 
     def http_get(uri)
       Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 15, read_timeout: 60) { |http| http.get(uri.request_uri) }

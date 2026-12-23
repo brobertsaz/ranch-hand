@@ -10,7 +10,7 @@ import type { Device } from './settings';
 // WatermelonDB's pull/push wire format, so the Rails endpoints match its docs:
 // https://watermelondb.dev/docs/Sync/Backend
 // _changed on an updated record names the fields this phone edited; the server applies only those
-type TableChanges<T> = { created: T[]; updated: (T & { _changed?: string[] })[]; deleted: string[] };
+type TableChanges<T> = { created: (T & { _changed?: string[] })[]; updated: (T & { _changed?: string[] })[]; deleted: string[] };
 type RawObservation = Omit<Observation, '_status'>;
 type RawPhoto = Omit<Photo, '_status'>;
 type RawWaypoint = Omit<Waypoint, '_status'>;
@@ -310,13 +310,15 @@ async function settle(run: Run, outcomes: Outcome[]): Promise<void> {
 }
 
 // Only the columns the server knows; the phone's own bookkeeping (_status, _edited, pulled_at) stays home.
-// A created record goes whole. An updated one also says which fields this phone edited, as _changed.
+// Every record goes whole, and says which fields this phone edited, as _changed. A created one says so too:
+// if the server already has it (its answer got lost), a teammate may have changed the rest since.
 function localChanges<T extends Sent>(rows: T[], columns: readonly (keyof T & string)[]) {
   const strip = (row: T) => Object.fromEntries(columns.map((c) => [c, row[c]])) as Omit<T, keyof Sent | '_status'> & { id: string };
   const wire = new Set<string>(columns);
+  const withEdits = (row: T) => ({ ...strip(row), _changed: editedFields(row._edited).filter((f) => wire.has(f)) });
   return {
-    created: rows.filter((r) => r._status === 'created').map(strip),
-    updated: rows.filter((r) => r._status === 'updated').map((r) => ({ ...strip(r), _changed: editedFields(r._edited).filter((f) => wire.has(f)) })),
+    created: rows.filter((r) => r._status === 'created').map(withEdits),
+    updated: rows.filter((r) => r._status === 'updated').map(withEdits),
     deleted: rows.filter((r) => r._status === 'deleted').map((r) => r.id),
   };
 }

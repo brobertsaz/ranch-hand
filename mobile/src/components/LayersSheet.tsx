@@ -66,7 +66,7 @@ export default function LayersSheet({ visible, onClose, base, onBase, offline, i
               ))}
             </View>
             <Text style={styles.sheetHint}>
-              {base === 'topo' ? 'Contour lines, creeks, draws and section lines.' : 'Aerial photos of the ground.'} Offline areas saved before today need saving again to have Topo.
+              {base === 'topo' ? 'Contour lines, creeks, draws and section lines.' : 'Aerial photos of the ground.'}
             </Text>
 
             <View style={styles.sheetDivider} />
@@ -78,7 +78,7 @@ export default function LayersSheet({ visible, onClose, base, onBase, offline, i
               disabled={downloading !== null}
               icon={<Icon name="download" size={20} color={palette.white} strokeWidth={2.4} />}
             />
-            <Text style={styles.sheetHint}>Saves aerial and topo maps at least {MIN_PACK_SPAN_KM} km across around the current view.</Text>
+            <Text style={styles.sheetHint}>Saves aerial and topo maps at least {MIN_PACK_SPAN_KM} km across around the current view. Close-up photos come along only where there’s a sharp area; anywhere else they need signal.</Text>
 
             <View style={styles.sheetDivider} />
             <Text style={styles.sheetTitle}>Sharp areas</Text>
