@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MapArea } from '../api';
 import { MIN_PACK_SPAN_KM } from '../offline';
 import { colors, fonts, palette, radius, space, textSize, touch } from '../theme';
-import { describeArea, savedKey, type OfflineMaps } from '../useOfflineMaps';
+import { describeArea, hasOlderSave, savedKey, type OfflineMaps } from '../useOfflineMaps';
 import AppButton from './AppButton';
 import Icon from './Icon';
 
@@ -99,7 +99,7 @@ export default function LayersSheet({ visible, onClose, base, onBase, offline, i
                 {area.status === 'ready' && (
                   <AppButton
                     variant="secondary"
-                    title={downloading !== null && downloadTarget === area.id ? `${Math.round(downloading)}%` : savedAreas.has(savedKey(area)) ? 'Update' : 'Download'}
+                    title={downloading !== null && downloadTarget === area.id ? `${Math.round(downloading)}%` : savedAreas.has(savedKey(area)) ? 'Save again' : hasOlderSave(area, savedAreas) ? 'Update' : 'Download'}
                     onPress={() => offline.downloadSharpArea(area)}
                     disabled={downloading !== null}
                     icon={<Icon name="download" size={20} color={palette.white} strokeWidth={2.4} />}
@@ -119,7 +119,7 @@ export default function LayersSheet({ visible, onClose, base, onBase, offline, i
               disabled={sharpening}
               icon={<Icon name="plus" size={20} color={palette.white} strokeWidth={2.4} />}
             />
-            <Text style={styles.sheetHint}>Gets close-up aerial photos for the current view plus a quarter mile, from the state&apos;s own imagery where it&apos;s sharper. Do it once per pasture, with signal.</Text>
+            <Text style={styles.sheetHint}>Gets close-up aerial photos for the current view plus half a mile, ready in minutes. Where the state has sharper ones, they follow later. Do it once per pasture, with signal.</Text>
           </ScrollView>
         </View>
       </View>

@@ -44,6 +44,15 @@ RSpec.describe RemoveMapAreaTilesJob do
     expect(other.tiles).to all(satisfy { |tile| NaipTiles.stored?(*tile, other.source) })
   end
 
+  it "leaves state tiles that are another area's detail" do
+    neighbor = create(:map_area, detail_source: "wi-dnr-leaf-off")
+    store(neighbor.detail_tiles, "wi-dnr-leaf-off")
+
+    described_class.perform_now("wi-dnr-leaf-off", removed.bounds)
+
+    expect(neighbor.detail_tiles).to all(satisfy { |tile| NaipTiles.stored?(*tile, "wi-dnr-leaf-off") })
+  end
+
   it "notices an area added over the same ground while it works" do
     stub_const("#{described_class}::CHECK_EVERY", 4)
     allow(NaipTiles).to receive(:delete).and_wrap_original do |original, *tile|

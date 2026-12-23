@@ -70,7 +70,7 @@ RSpec.describe "Ranch", type: :request do
       expect(json["headquarters"]).to eq("lat" => 43.0, "lng" => -89.4)
       area = ranch.map_areas.sole
       expect(json["map_area_id"]).to eq(area.id.to_s)
-      expect(area).to have_attributes(name: "Headquarters", source: "wi-dnr-leaf-off")
+      expect(area).to have_attributes(name: "Headquarters", source: "naip", detail_source: "wi-dnr-leaf-off")
       expect(area.covers?(west: -89.4, south: 43.0, east: -89.4, north: 43.0)).to be(true)
       expect((area.north - area.south) * MapArea::METERS_PER_DEGREE).to be_within(10).of(3 * MapArea::METERS_PER_MILE)
     end

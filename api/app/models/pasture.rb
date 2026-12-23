@@ -37,7 +37,7 @@ class Pasture < ApplicationRecord
     return if deleted_at || MapArea.where(ranch_id: ranch_id).any? { |area| area.covers?(**bounds) }
 
     box = MapArea.padded(**bounds)
-    area = ranch.with_lock { MapArea.create(ranch: ranch, name: name.first(60), source: MapArea.source_for(**box).key, **box) }
+    area = ranch.with_lock { MapArea.create(ranch: ranch, name: name.first(60), **MapArea.sources_for(**box), **box) }
     RenderMapAreaJob.perform_later(area) if area.persisted?
   end
 

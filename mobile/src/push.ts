@@ -64,6 +64,8 @@ type Handlers = {
   onNews: () => void;
   // The hand tapped a notification about this observation
   onOpen: (observationId: string) => void;
+  // The hand tapped "Headquarters is ready to download"
+  onOpenMapArea: (areaId: string) => void;
 };
 
 export function usePush(device: Device, handlers: Handlers): void {
@@ -78,8 +80,10 @@ export function usePush(device: Device, handlers: Handlers): void {
     registerForPush(device);
 
     const open = (response: Notifications.NotificationResponse | null) => {
-      const id = response?.notification.request.content.data?.observation_id;
-      if (typeof id === 'string') latest.current.onOpen(id);
+      const data = response?.notification.request.content.data;
+      if (typeof data?.observation_id === 'string') latest.current.onOpen(data.observation_id);
+      // FCM's values are all text; APNs keeps a number a number
+      else if (data?.map_area_id) latest.current.onOpenMapArea(String(data.map_area_id));
     };
     // The tap that started the app, then any tap while it's running
     open(Notifications.getLastNotificationResponse());

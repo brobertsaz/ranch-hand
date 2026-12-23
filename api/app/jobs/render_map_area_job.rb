@@ -1,4 +1,4 @@
-# Pulls every NAIP tile for a map area into storage. Tiles already stored are
+# Pulls every tile of a map area's first imagery (NAIP) into storage. Tiles already stored are
 # skipped, so running it again after a crash or restart picks up where it left off.
 class RenderMapAreaJob < ApplicationJob
   # The ImageServer is slow per tile but takes parallel requests
@@ -13,9 +13,36 @@ class RenderMapAreaJob < ApplicationJob
 
   def perform(map_area)
     map_area.update!(status: :rendering, error: nil)
-    source = map_area.imagery
+    # Saves progress for the app's bar; no row to save it to means the area was removed
+    failures = render_tiles(map_area.tiles, map_area.imagery) do |count|
+      MapArea.where(id: map_area.id).update_all(tile_count: count).positive?
+    end
+
+    return unless MapArea.exists?(map_area.id)
+
+    if failures.empty?
+      map_area.update!(status: :ready, tile_count: map_area.tiles.size, rendered_at: Time.current)
+      NotifyMapReadyJob.perform_later(map_area)
+      RenderMapAreaDetailJob.perform_later(map_area) if map_area.detail_pending?
+    else
+      map_area.update!(status: :failed, error: "#{failures.size} tiles failed, e.g. #{failures.pop}")
+    end
+    # A pasture that arrived while the ranch had two renders going had to wait; this render's slot is free now
+    map_area.ranch.pastures.live.each(&:sharpen)
+  rescue StandardError => error
+    # Anything outside the per-tile rescue (the database, a source that's gone) would otherwise leave the area
+    # "rendering" for good, with the app's progress bar stuck. update_all so a broken record can still be marked.
+    MapArea.where(id: map_area.id).update_all(status: "failed", error: "Render stopped: #{error.message}".first(250), updated_at: Time.current)
+    Rails.error.report(error, handled: true)
+  end
+
+  private
+
+  # Every CHECK_EVERY tiles it yields how many are done, and stops when the block says no.
+  # Returns the messages of the tiles that failed.
+  def render_tiles(tiles, source)
     queue = Queue.new
-    map_area.tiles.each { |tile| queue << tile }
+    tiles.each { |tile| queue << tile }
     queue.close
     failures = Queue.new
     rendered = Concurrent::AtomicFixnum.new
@@ -26,7 +53,7 @@ class RenderMapAreaJob < ApplicationJob
         Rails.application.executor.wrap do
           while (tile = queue.pop)
             count = rendered.increment
-            if (count % CHECK_EVERY).zero? && MapArea.where(id: map_area.id).update_all(tile_count: count).zero?
+            if (count % CHECK_EVERY).zero? && !yield(count)
               # Emptying the queue stops the other threads too
               queue.clear
               break
@@ -41,24 +68,8 @@ class RenderMapAreaJob < ApplicationJob
       end
     end
     ActiveSupport::Dependencies.interlock.permit_concurrent_loads { threads.each(&:join) }
-
-    return unless MapArea.exists?(map_area.id)
-
-    if failures.empty?
-      map_area.update!(status: :ready, tile_count: map_area.tiles.size, rendered_at: Time.current)
-    else
-      map_area.update!(status: :failed, error: "#{failures.size} tiles failed, e.g. #{failures.pop}")
-    end
-    # A pasture that arrived while the ranch had two renders going had to wait; this render's slot is free now
-    map_area.ranch.pastures.live.each(&:sharpen)
-  rescue StandardError => error
-    # Anything outside the per-tile rescue (the database, a source that's gone) would otherwise leave the area
-    # "rendering" for good, with the app's progress bar stuck. update_all so a broken record can still be marked.
-    MapArea.where(id: map_area.id).update_all(status: "failed", error: "Render stopped: #{error.message}".first(250), updated_at: Time.current)
-    Rails.error.report(error, handled: true)
+    failures
   end
-
-  private
 
   def render((z, x, y), source)
     return if NaipTiles.stored?(z, x, y, source.key)

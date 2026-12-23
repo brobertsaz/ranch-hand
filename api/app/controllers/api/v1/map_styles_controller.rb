@@ -19,7 +19,11 @@ module Api
         # style can add the ranch's sharp areas. Without one, the plain style. The key opens nothing else: the
         # tiles themselves are public, and a phone's sign-in token never goes in a URL.
         ranch = params[:key].present? ? Ranch.find_by(map_key: params[:key].to_s) : nil
-        areas = ranch ? ranch.map_areas.ready.order(:id) : MapArea.none
+        areas = ranch ? ranch.map_areas.ready.order(:id).to_a : []
+        # Every area's first imagery, then the sharper state imagery over it. Both stay in the style: offline, a
+        # phone that saved the area before its detail came falls back to what it has.
+        sharp = areas.map { |area| [ "naip-#{area.id}", area, area.imagery ] } +
+                areas.select(&:detail_ready?).map { |area| [ "detail-#{area.id}", area, area.detail ] }
 
         # Rails' default must-revalidate makes MapLibre refuse the copy stored in an offline pack
         # when there's no network, so a cold start offline shows no map.
@@ -50,12 +54,12 @@ module Api
               maxzoom: 16,
               attribution: "USGS The National Map"
             },
-            **areas.to_h { |area| [ "naip-#{area.id}", naip_source(area) ] }
+            **sharp.to_h { |id, area, imagery| [ id, sharp_source(area, imagery) ] }
           },
           layers: [
             { id: "background", type: "background", paint: { "background-color": "#d9d3c3" } },
             { id: "imagery", type: "raster", source: "imagery" },
-            *areas.map { |area| { id: "naip-#{area.id}", type: "raster", source: "naip-#{area.id}" } },
+            *sharp.map { |id, _area, _imagery| { id: id, type: "raster", source: id } },
             # The app puts Topo after this, so Topo covers the sharp areas too
             { id: "aerial-top", type: "background", paint: { "background-opacity": 0 } }
           ]
@@ -71,15 +75,15 @@ module Api
       end
 
       # bounds keeps MapLibre from asking for tiles between pastures, live or in a download
-      def naip_source(area)
+      def sharp_source(area, imagery)
         {
           type: "raster",
-          tiles: [ tile_url(area.imagery) ],
+          tiles: [ tile_url(imagery) ],
           tileSize: AERIAL_TILE_SIZE,
           minzoom: NaipTiles::MIN_ZOOM,
-          maxzoom: area.max_zoom,
+          maxzoom: imagery.max_zoom,
           bounds: area.bounds.values_at(:west, :south, :east, :north),
-          attribution: area.imagery.attribution
+          attribution: imagery.attribution
         }
       end
     end

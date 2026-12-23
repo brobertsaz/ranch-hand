@@ -16,6 +16,13 @@ class PushNotifier
     new(author.ranch).deliver(message_for(author, observations), except: author)
   end
 
+  # A sharp area's photos are in (or its sharper ones, later on): download it before riding out
+  def self.map_ready(area)
+    title = area.detail_ready? ? "Sharper photos of #{area.name}" : "#{area.name} is ready to download"
+    body = area.detail_ready? ? "Update the map on your phone while you have signal." : "Save it to your phone while you have signal."
+    new(area.ranch).deliver(Message.new(title: title, body: body, data: { map_area_id: area.id }))
+  end
+
   def self.message_for(author, observations)
     if observations.one?
       observation = observations.first

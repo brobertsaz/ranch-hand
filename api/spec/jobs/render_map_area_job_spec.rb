@@ -16,6 +16,15 @@ RSpec.describe RenderMapAreaJob do
     expect(area.tiles).to all(satisfy { |tile| NaipTiles.stored?(*tile) })
   end
 
+  it "tells the crew, and only then starts on the state's slower imagery" do
+    allow(NaipTiles).to receive(:fetch).and_return("jpeg")
+    area.update!(detail_source: "wi-dnr-leaf-off")
+
+    expect { described_class.perform_now(area) }
+      .to have_enqueued_job(NotifyMapReadyJob).with(area).and have_enqueued_job(RenderMapAreaDetailJob).with(area)
+    expect(NaipTiles).to have_received(:fetch).with(anything, anything, anything, ImagerySource::NAIP).exactly(13).times
+  end
+
   it "gives a pasture that was waiting for a free render slot its turn" do
     allow(NaipTiles).to receive(:fetch).and_return("jpeg")
     member = create(:member, ranch: area.ranch)

@@ -21,12 +21,14 @@ class MapArea < ApplicationRecord
 
   validates :name, presence: true, length: { maximum: 60 }
   validates :source, inclusion: { in: ImagerySource::ALL.keys }
+  validates :detail_source, inclusion: { in: ImagerySource::ALL.keys }, allow_nil: true
   validates :west, :east, numericality: { in: -180..180 }
   validates :south, :north, numericality: { in: -85..85 }
   validate :sensible_box
   validate :ranch_has_room, on: :create
 
   scope :unfinished, -> { where(status: %i[pending rendering]) }
+  scope :detail_pending, -> { ready.where.not(detail_source: nil).where(detail_rendered_at: nil) }
 
   # A box the margin can't fix: padded, a swapped box narrower than the margin would come out looking valid
   class SwappedBox < ArgumentError; end
@@ -45,10 +47,19 @@ class MapArea < ApplicationRecord
   def self.around(lng:, lat:, miles:) = padded(west: lng, south: lat, east: lng, north: lat, margin: miles * METERS_PER_MILE / 2)
 
   # Renders run inside the web process, so a restart stops them. This starts them again; they skip stored tiles.
-  def self.resume_unfinished = unfinished.find_each { |area| RenderMapAreaJob.perform_later(area) }
+  def self.resume_unfinished
+    unfinished.find_each { |area| RenderMapAreaJob.perform_later(area) }
+    detail_pending.find_each { |area| RenderMapAreaDetailJob.perform_later(area) }
+  end
 
-  # The state imagery the area sits in, or NAIP; picked by its center when it's made
-  def self.source_for(west:, south:, east:, north:) = ImagerySource.for(lng: (west + east) / 2, lat: (south + north) / 2)
+  # NAIP first, because it's ready in minutes, then the state's own imagery where the area's center has some
+  def self.sources_for(west:, south:, east:, north:)
+    best = ImagerySource.for(lng: (west + east) / 2, lat: (south + north) / 2)
+    { source: ImagerySource::NAIP.key, detail_source: best.naip? ? nil : best.key }
+  end
+
+  # An area that already has this ground sharp, or is getting there
+  def self.covering(box) = where.not(status: :failed).order(:id).detect { |area| area.covers?(**box) }
 
   def bounds = { west:, south:, east:, north: }
 
@@ -56,19 +67,41 @@ class MapArea < ApplicationRecord
 
   def imagery = ImagerySource.find(source)
 
-  def max_zoom = imagery.max_zoom
+  def detail = detail_source && ImagerySource.find(detail_source)
+
+  def detail_ready? = detail_rendered_at.present?
+
+  def detail_pending? = detail_source.present? && !detail_ready?
+
+  # Both layers stay: a phone that saved the area before its detail came still needs the NAIP under it
+  def sources = [ source, detail_source ].compact
+
+  # The best the crew can have right now
+  def best_imagery = detail_ready? ? detail : imagery
+
+  def max_zoom = best_imagery.max_zoom
+
+  # Changes when there's something new to download
+  def updated_imagery_at = detail_rendered_at || rendered_at
 
   def tiles = NaipTiles.tiles_in(**bounds, zooms: imagery.zooms)
 
-  # The same tiles as x and y ranges per zoom, for asking "is this tile one of mine" without listing them all
-  def tile_ranges = @tile_ranges ||= NaipTiles.ranges_in(**bounds, zooms: imagery.zooms)
+  def detail_tiles = NaipTiles.tiles_in(**bounds, zooms: detail.zooms)
 
-  def tile?(z, x, y)
-    xs, ys = tile_ranges[z]
+  # A source's tiles as x and y ranges per zoom, for asking "is this tile one of mine" without listing them all
+  def tile_ranges(key = source)
+    (@tile_ranges ||= {})[key] ||= NaipTiles.ranges_in(**bounds, zooms: ImagerySource.find(key).zooms)
+  end
+
+  def tile?(z, x, y, key = source)
+    xs, ys = tile_ranges(key)[z]
     xs ? xs.cover?(x) && ys.cover?(y) : false
   end
 
+  # To the first map the crew can use; the detail comes on top
   def estimated_tiles = NaipTiles.count_in(**bounds, zooms: imagery.zooms)
+
+  def all_tiles_count = sources.sum { |key| NaipTiles.count_in(**bounds, zooms: ImagerySource.find(key).zooms) }
 
   def estimated_megabytes = (estimated_tiles * KILOBYTES_PER_TILE / 1000.0).ceil
 
@@ -80,7 +113,7 @@ class MapArea < ApplicationRecord
     # A side that's missing or off the map already has its own error, and would break the tile arithmetic below
     return if errors.any? || [ west, south, east, north ].any? { |v| !v.is_a?(Numeric) }
     return errors.add(:base, "West must be less than east and south less than north") unless west < east && south < north
-    errors.add(:base, "Area is too big to sharpen (#{estimated_tiles} tiles, limit #{MAX_TILES})") if estimated_tiles > MAX_TILES
+    errors.add(:base, "Area is too big to sharpen. Zoom in on one pasture and try again.") if all_tiles_count > MAX_TILES
   end
 
   # Callers hold the ranch's lock (ranch.with_lock), so two requests can't both take the last spot

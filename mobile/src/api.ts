@@ -227,9 +227,12 @@ export type MapArea = {
   source: string;
   source_name: string;
   max_zoom: number;
+  // A state's sharper imagery still being rendered, to go on top. Missing from an older server.
+  detail_source_name?: string | null;
 };
 
-export type SharpenEstimate = { source_name: string; max_zoom: number; estimated_tiles: number; estimated_megabytes: number; estimated_minutes: number };
+// covered: the server's sentence when an area already has this ground, so there's nothing to sharpen
+export type SharpenEstimate = { detail_source_name?: string | null; covered?: string | null; source_name: string; max_zoom: number; estimated_tiles: number; estimated_megabytes: number; estimated_minutes: number };
 
 export function estimateSharpening(device: Device, [west, south, east, north]: [number, number, number, number]) {
   return request<SharpenEstimate>(device, `/api/v1/map_areas/new?west=${west}&south=${south}&east=${east}&north=${north}`);
