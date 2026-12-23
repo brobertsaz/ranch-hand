@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -68,6 +68,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_200000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "source", default: "naip", null: false
+    t.string "detail_source"
+    t.datetime "detail_rendered_at"
     t.index ["ranch_id"], name: "index_map_areas_on_ranch_id"
   end
 

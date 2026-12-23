@@ -1,6 +1,6 @@
 import { OfflineManager, type MapRef, type OfflinePackStatus } from '@maplibre/maplibre-react-native';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 import { errorText, estimateSharpening, fetchMapAreas, removeMapArea, sharpenArea, type MapArea } from './api';
 import { getState, setState } from './db';
@@ -48,10 +48,10 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
     });
     OfflineManager.setTileCountLimit(TILE_LIMIT);
     OfflineManager.getPacks().then(async (packs) => {
+      setSavedAreas(new Set(packs.map((p) => p.metadata?.savedKey).filter((key): key is string => typeof key === 'string')));
       setHasOfflineMap(packs.length > 0);
       const last = packs.at(-1);
       if (last) setPack(describePack(await last.status()));
-      setSavedAreas(new Set(packs.map((p) => p.metadata?.savedKey).filter((key): key is string => typeof key === 'string')));
     });
   }, []);
 
@@ -66,19 +66,24 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
     [device],
   );
 
-  // Once when the map opens, since the owner may have just added areas on the headquarters screen
+  // When the map opens, since the owner may have just added areas on the headquarters screen, and when the
+  // app comes back, since one may have turned Ready meanwhile
   useEffect(() => {
     refreshAreas();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshAreas();
+    });
+    return () => sub.remove();
   }, [refreshAreas]);
 
-  // The sheet shows each area's render progress, so refetch when it opens and every few seconds while one is rendering
+  // The sheet shows each area's render progress, so refetch when it opens and every few seconds while one is
+  // rendering. With it closed the map only says when one is ready, so it can ask less often.
   const rendering = areas.some((a) => a.status === 'pending' || a.status === 'rendering');
   useEffect(() => {
-    if (!sheetOpen) return;
     const refresh = refreshAreas;
-    refresh();
+    if (sheetOpen) refresh();
     if (!rendering) return;
-    const timer = setInterval(refresh, 5000);
+    const timer = setInterval(refresh, sheetOpen ? 5000 : 20_000);
     return () => clearInterval(timer);
   }, [sheetOpen, refreshAreas, rendering]);
 
@@ -120,6 +125,10 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
       estimate = await estimateSharpening(device, visibleBounds);
     } catch (error) {
       Alert.alert("Couldn't sharpen", online ? errorText(error) : 'This needs a signal. Try again at the house.');
+      return;
+    }
+    if (estimate.covered) {
+      Alert.alert('Already covered', estimate.covered);
       return;
     }
     Alert.alert(
@@ -215,7 +224,7 @@ export function useOfflineMaps({ device, map, sheetOpen, online, onReadyAreasCha
     }
   }
 
-  return { areas, pack, hasOfflineMap, downloading, downloadTarget, savedAreas, sharpening, downloadArea, downloadSharpArea, sharpenView, confirmRemoveArea };
+  return { areas, pack, hasOfflineMap, refreshAreas, downloading, downloadTarget, savedAreas, sharpening, downloadArea, downloadSharpArea, sharpenView, confirmRemoveArea };
 }
 
 export type OfflineMaps = ReturnType<typeof useOfflineMaps>;
@@ -261,12 +270,17 @@ export function savedKey(area: MapArea): string {
   return `${area.id}@${area.rendered_at}`;
 }
 
+// Some version of it is on this phone, so a download now is an update
+export function hasOlderSave(area: MapArea, saved: Set<string>): boolean {
+  return [...saved].some((key) => key.startsWith(`${area.id}@`));
+}
+
 export function areaBounds(area: MapArea): [number, number, number, number] {
   return [area.west, area.south, area.east, area.north];
 }
 
 export function describeArea(area: MapArea): string {
-  if (area.status === 'ready') return `Ready · ${area.source_name ?? 'NAIP'} · ${area.tile_count} tiles`;
+  if (area.status === 'ready') return area.detail_source_name ? `Ready · sharper ${area.detail_source_name} photos to follow` : `Ready · ${area.source_name ?? 'NAIP'}`;
   if (area.status === 'failed') return 'Failed. Tap Sharpen this area to try again.';
   if (area.status === 'rendering') return `Sharpening · ${area.tile_count} of ${area.estimated_tiles} tiles`;
   return `Waiting to start · about ${area.estimated_tiles} tiles`;

@@ -47,6 +47,19 @@ RSpec.describe "Map style", type: :request do
       )
     end
 
+    it "draws an area's state imagery over its NAIP, keeping both, once it's in" do
+      waiting = create(:map_area, ranch: member.ranch, status: :ready, detail_source: "mt-naip-2025")
+      done = create(:map_area, ranch: member.ranch, status: :ready, detail_source: "mt-naip-2025", detail_rendered_at: Time.current)
+
+      get "/api/v1/map/style", params: { key: member.ranch.map_key }
+
+      expect(json["layers"].pluck("id")).to eq([ "background", "imagery", "naip-#{waiting.id}", "naip-#{done.id}", "detail-#{done.id}", "aerial-top" ])
+      expect(json.dig("sources", "naip-#{done.id}", "maxzoom")).to eq(18)
+      expect(json.dig("sources", "detail-#{done.id}")).to include(
+        "tiles" => [ "http://www.example.com/api/v1/map/tiles/mt-naip-2025/{z}/{x}/{y}.jpg" ], "maxzoom" => 19
+      )
+    end
+
     it "gives a phone's sign-in token nothing, in the URL or the header: only the map key belongs there" do
       create(:map_area, ranch: member.ranch, status: :ready)
 

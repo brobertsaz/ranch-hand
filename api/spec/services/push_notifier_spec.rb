@@ -77,6 +77,17 @@ RSpec.describe PushNotifier do
     expect(Push::Apns).to have_received(:deliver)
   end
 
+  it "tells the whole crew a sharp area can be downloaded, and again when its sharper photos are in" do
+    area = create(:map_area, ranch: ranch, name: "Headquarters", status: :ready, detail_source: "wi-dnr-leaf-off")
+
+    described_class.map_ready(area)
+    area.update!(detail_rendered_at: Time.current)
+    described_class.map_ready(area)
+
+    expect(Push::Fcm).to have_received(:deliver).with("fcm-sam", have_attributes(title: "Headquarters is ready to download", data: { map_area_id: area.id }))
+    expect(Push::Apns).to have_received(:deliver).with("apns-bob", have_attributes(title: "Sharper photos of Headquarters"))
+  end
+
   it "skips a platform this server has no key for" do
     allow(Push::Apns).to receive(:configured?).and_return(false)
 

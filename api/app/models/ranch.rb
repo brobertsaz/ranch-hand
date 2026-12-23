@@ -56,8 +56,8 @@ class Ranch < ApplicationRecord
       update!(hq_lat: lat, hq_lng: lng)
       # Every area carries MapArea::MARGIN_METERS of slack, so a pin nudged a few yards doesn't render it all again
       inner = MapArea.around(lng:, lat:, miles: miles - (2 * MapArea::MARGIN_METERS / MapArea::METERS_PER_MILE))
-      unless map_areas.where.not(status: :failed).any? { |existing| existing.covers?(**inner) }
-        map_areas.create!(name: "Headquarters", source: MapArea.source_for(**box).key, **box)
+      unless map_areas.covering(inner)
+        map_areas.create!(name: "Headquarters", **MapArea.sources_for(**box), **box)
       end
     end
     RenderMapAreaJob.perform_later(area) if area
@@ -76,7 +76,7 @@ class Ranch < ApplicationRecord
     with_lock do
       attachments = ActiveStorage::Attachment.where(record_type: "Photo", record_id: photos.select(:id))
       photo_blobs = ActiveStorage::Blob.where(id: attachments.select(:blob_id)).to_a
-      areas = map_areas.map { |area| [ area.source, area.bounds ] }
+      areas = map_areas.flat_map { |area| area.sources.map { |source| [ source, area.bounds ] } }
 
       attachments.delete_all
       # In the order the foreign keys allow: photos, then what they hang off, members last

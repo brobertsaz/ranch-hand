@@ -11,9 +11,9 @@ class RemoveMapAreaTilesJob < ApplicationJob
   def perform(source, bounds)
     tiles = NaipTiles.tiles_in(**bounds.symbolize_keys, zooms: ImagerySource.find(source).zooms)
     tiles.each_slice(CHECK_EVERY) do |slice|
-      remaining = MapArea.where(source: source).to_a
+      remaining = MapArea.where(source: source).or(MapArea.where(detail_source: source)).to_a
       slice.each do |z, x, y|
-        NaipTiles.delete(z, x, y, source) unless remaining.any? { |area| area.tile?(z, x, y) }
+        NaipTiles.delete(z, x, y, source) unless remaining.any? { |area| area.tile?(z, x, y, source) }
       end
     end
   end

@@ -28,7 +28,7 @@ export const HELP: HelpSection[] = [
         title: 'Get close-up aerial photos',
         steps: [
           'Zoom the map to one pasture, open the layers button and tap Sharpen this area.',
-          "It tells you how long it'll take. Tap Sharpen to start or Cancel to back out.",
+          "It tells you how long it'll take, usually minutes. Keep using the app while it works.",
           'Watch the bar under Sharp areas. When it says Ready, tap Download so it works with no signal.',
           'Tap the X next to an area to stop it or take it off the list.',
         ],

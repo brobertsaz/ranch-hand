@@ -22,7 +22,7 @@ const METERS_PER_MILE = 1609.344;
 const METERS_PER_DEGREE = 111_320;
 
 type Step = keyof typeof CHOICES;
-type Spot = { center: [number, number]; miles: number; name: string };
+type Spot = { center: [number, number]; miles: number; name: string; minutes: number };
 
 // The square the server will sharpen, so the owner sees what each size covers
 function square([lng, lat]: [number, number], miles: number) {
@@ -42,7 +42,8 @@ function describe(estimate: SharpenEstimate) {
   const size = estimate.estimated_megabytes >= 1000 ? `${(estimate.estimated_megabytes / 1000).toFixed(1)} GB` : `${estimate.estimated_megabytes} MB`;
   const hours = estimate.estimated_minutes / 60;
   const time = hours >= 1.5 ? `about ${Math.round(hours)} hours` : estimate.estimated_minutes >= 60 ? 'about an hour' : `about ${estimate.estimated_minutes} min`;
-  return `${estimate.source_name} imagery · ${size} to download · ready in ${time}`;
+  const later = estimate.detail_source_name ? ` Sharper ${estimate.detail_source_name} photos follow later.` : '';
+  return `${size} to download · ready in ${time}.${later}`;
 }
 
 // Right after an owner starts a ranch: move the map until the pin sits on the house or barns and pick how much
@@ -60,6 +61,7 @@ export default function HeadquartersScreen({ device, onDone }: { device: Device;
   const [added, setAdded] = useState<Spot[]>([]);
   const [estimate, setEstimate] = useState<SharpenEstimate | null>(null);
   const [busy, setBusy] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Owners usually set up at the ranch, so start where the phone is, zoomed out enough to see 3 miles
@@ -98,7 +100,7 @@ export default function HeadquartersScreen({ device, onDone }: { device: Device;
     try {
       if (step === 'headquarters') await setHeadquarters(device, point, miles);
       else await sharpenAround(device, point, miles, spotName);
-      setAdded((spots) => [...spots, { center: [at[0], at[1]], miles, name: spotName }]);
+      setAdded((spots) => [...spots, { center: [at[0], at[1]], miles, name: spotName, minutes: estimate?.estimated_minutes ?? 5 }]);
       setName('');
       if (step === 'headquarters') {
         setStep('pastures');
@@ -115,6 +117,25 @@ export default function HeadquartersScreen({ device, onDone }: { device: Device;
     } finally {
       setBusy(false);
     }
+  }
+
+  // Without this an owner reads "ready in 5 min" as a wait before they can start
+  if (finished) {
+    const minutes = added.reduce((sum, spot) => sum + spot.minutes, 0);
+    return (
+      <View style={[styles.screen, styles.finished, { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.lg }]}>
+        <StatusBar style="light" />
+        <View style={styles.finishedBody}>
+          <Logo size={72} />
+          <Text style={styles.title} accessibilityRole="header">YOUR RANCH IS READY TO USE</Text>
+          <Text style={styles.text}>Log cattle, record rides and invite your crew right now.</Text>
+          <Text style={styles.text}>
+            We’re getting your no-signal map ready. It takes about {minutes} {minutes === 1 ? 'minute' : 'minutes'}, and the map will tell you when to download it. You can close the app meanwhile.
+          </Text>
+        </View>
+        <AppButton size="large" title="Go to my map" onPress={onDone} />
+      </View>
+    );
   }
 
   const choices = CHOICES[step];
@@ -208,7 +229,7 @@ export default function HeadquartersScreen({ device, onDone }: { device: Device;
           disabled={busy || !start}
           style={{ marginTop: space.sm }}
         />
-        <Pressable onPress={onDone} disabled={busy} accessibilityRole="button" style={styles.skip}>
+        <Pressable onPress={() => (added.length > 0 ? setFinished(true) : onDone())} disabled={busy} accessibilityRole="button" style={styles.skip}>
           <Text style={styles.skipText}>{step === 'headquarters' ? 'Skip for now' : added.length > 1 ? 'Done' : 'No, that’s everything'}</Text>
         </Pressable>
       </View>
@@ -220,6 +241,8 @@ const PIN_HEIGHT = (56 * 84) / 80;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.chrome },
+  finished: { paddingHorizontal: space.lg },
+  finishedBody: { flex: 1, justifyContent: 'center', gap: space.md },
   mapArea: { flex: 1, backgroundColor: palette.pine },
   pinWrap: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   pin: { marginBottom: PIN_HEIGHT, shadowColor: shadow.shadowColor, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },

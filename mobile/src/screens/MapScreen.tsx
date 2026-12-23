@@ -41,7 +41,7 @@ import { fetchPhoto, stopSync } from '../sync';
 import { cumulative, placesOnTrail } from '../trail';
 import { forgetDevice, mapStyleUrl, type Device } from '../settings';
 import { colors, fonts, isDark, palette, radius, shadow, space, textSize, touch } from '../theme';
-import { areaBounds, areaOutlines, deleteOfflinePacks, useOfflineMaps } from '../useOfflineMaps';
+import { areaBounds, areaOutlines, deleteOfflinePacks, hasOlderSave, savedKey, useOfflineMaps } from '../useOfflineMaps';
 import { useRideState } from '../useRideState';
 import { signedOutText, useSync } from '../useSync';
 import CaptureScreen, { type CaptureHandle } from './CaptureScreen';
@@ -54,6 +54,8 @@ import WaypointScreen from './WaypointScreen';
 
 const BASE_KEY = 'map_base';
 const OFFLINE_NUDGE_KEY = 'offline_nudge';
+// Sharp areas whose news this hand waved off, as a JSON list: an area's id while it renders, its savedKey once it's ready
+const AREA_NEWS_KEY = 'area_news_dismissed';
 // Pins closer than this overlap on screen at field zoom levels
 const ALSO_HERE_METERS = 30;
 
@@ -114,11 +116,13 @@ export default function MapScreen({ device, onSignOut }: Props) {
   // MapLibre reads the style (which lists the ready sharp areas) once, when the map mounts. Bumping mapKey remounts
   // the map so an area that turned Ready shows up, and `view` puts the camera back where it was.
   const [mapKey, setMapKey] = useState(0);
+  const mapLoaded = useRef(false);
   // The map had nowhere better to open than START; the first real place that turns up takes the view (see below)
   const openedNowhere = useRef(false);
   const [headerHeight, setHeaderHeight] = useState(76);
   // Null until read back
   const [nudgeDismissed, setNudgeDismissed] = useState<boolean | null>(null);
+  const [areaNewsDismissed, setAreaNewsDismissed] = useState<string[] | null>(null);
   const [view, setView] = useState<{ center: [number, number]; zoom: number } | null>(null);
   // MapLibre on iOS only applies initialViewState at the map's first layout. Our camera mounts after that (it waits
   // for `start`), so there the map would open on the whole world. Once the map has loaded, put the camera where it
@@ -177,8 +181,12 @@ export default function MapScreen({ device, onSignOut }: Props) {
 
   // MapLibre only reads the style when the map mounts, so remount it where it was
   const reloadStyle = useCallback(async () => {
-    const [center, zoom] = await Promise.all([map.current?.getCenter(), map.current?.getZoom()]);
-    if (center && zoom !== undefined) setView({ center: center as [number, number], zoom });
+    // Before it has loaded, the map says it's looking at the whole world. Keep where it was going to open.
+    if (mapLoaded.current) {
+      const [center, zoom] = await Promise.all([map.current?.getCenter(), map.current?.getZoom()]);
+      if (center && zoom !== undefined) setView({ center: center as [number, number], zoom });
+    }
+    mapLoaded.current = false;
     setMapKey((k) => k + 1);
   }, []);
   const offline = useOfflineMaps({ device, map, sheetOpen: layersOpen, online: syncState.online, onReadyAreasChanged: reloadStyle });
@@ -204,9 +212,33 @@ export default function MapScreen({ device, onSignOut }: Props) {
   // Out of range with nothing saved the map is blank, and by then it's too late to download it
   useEffect(() => {
     getState(OFFLINE_NUDGE_KEY).then((dismissed) => setNudgeDismissed(!!dismissed));
+    getState(AREA_NEWS_KEY).then((dismissed) => setAreaNewsDismissed(dismissed ? (JSON.parse(dismissed) as string[]) : []));
   }, []);
-  const nudgeOffline = hasOfflineMap === false && nudgeDismissed === false;
+  // Both read back from the phone: until then every area would look unsaved
+  const newsLoaded = hasOfflineMap !== null && areaNewsDismissed !== null;
+  const readyArea = newsLoaded
+    ? sharpAreas.find((a) => a.status === 'ready' && !offline.savedAreas.has(savedKey(a)) && !areaNewsDismissed.includes(savedKey(a)))
+    : undefined;
+  const comingArea = newsLoaded && !hasOfflineMap
+    ? sharpAreas.find((a) => (a.status === 'pending' || a.status === 'rendering') && !areaNewsDismissed.includes(a.id))
+    : undefined;
+  const nudgeOffline = !!readyArea || !!comingArea || (hasOfflineMap === false && nudgeDismissed === false);
+  const updating = !!readyArea && hasOlderSave(readyArea, offline.savedAreas);
+  const nudgeText = offline.downloading !== null
+    ? `Saving the map to this phone… ${Math.round(offline.downloading)}%`
+    : readyArea
+      ? updating ? `Sharper photos of ${readyArea.name} are in` : `${readyArea.name} is ready to save for no signal`
+      : comingArea
+        ? `Getting ${comingArea.name} ready for no signal. Go ahead and use the app.`
+        : 'No map saved for when you lose signal';
   const closeNudge = () => {
+    const key = readyArea ? savedKey(readyArea) : comingArea?.id;
+    if (key) {
+      const dismissed = [...(areaNewsDismissed ?? []), key];
+      setAreaNewsDismissed(dismissed);
+      setState(AREA_NEWS_KEY, JSON.stringify(dismissed)).catch(() => {});
+      return;
+    }
     setNudgeDismissed(true);
     setState(OFFLINE_NUDGE_KEY, 'dismissed').catch(() => {});
   };
@@ -275,6 +307,13 @@ export default function MapScreen({ device, onSignOut }: Props) {
       await syncState.syncNow();
       setTab('map');
       if ((await liveObservations()).some((o) => o.id === observationId)) openDetail(observationId);
+    },
+    // Its Download button is on the Map sheet
+    onOpenMapArea: async () => {
+      setDetails([]);
+      setTab('map');
+      setLayersOpen(true);
+      await offline.refreshAreas();
     },
   });
   const closeDetail = () => setDetails((stack) => stack.slice(0, -1));
@@ -680,7 +719,10 @@ export default function MapScreen({ device, onSignOut }: Props) {
     <View style={styles.screen}>
       <StatusBar style="light" />
       <Map key={mapKey} ref={map} androidView="texture" style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl(device)} logo={false}
-        onDidFinishLoadingMap={() => setLoadedKey(mapKey)}
+        onDidFinishLoadingMap={() => {
+          mapLoaded.current = true;
+          setLoadedKey(mapKey);
+        }}
         onPress={() => {
           setFiltersOpen(false);
           if (Date.now() - pinPressedAt.current > 500) {
@@ -1000,11 +1042,16 @@ export default function MapScreen({ device, onSignOut }: Props) {
       )}
       {nudgeOffline && syncState.online && savedAt === null && tab === 'map' && !riding && !following && !placing && !selected && !selectedPlace && !shownRide && !shownPasture && (
         <View style={[styles.nudge, { bottom: bottomInset + 48 }]}>
-          <Text style={styles.nudgeText}>No map saved for when you lose signal</Text>
-          <AppButton title="Save one" onPress={() => setLayersOpen(true)} />
-          <Pressable onPress={closeNudge} accessibilityRole="button" accessibilityLabel="Don't remind me" style={styles.nudgeClose}>
-            <Icon name="close" size={20} color={colors.chromeText} strokeWidth={2.4} />
-          </Pressable>
+          <Text style={styles.nudgeText}>{nudgeText}</Text>
+          {offline.downloading === null && (
+            <>
+              {readyArea && <AppButton title={updating ? 'Update' : 'Download'} onPress={() => offline.downloadSharpArea(readyArea)} />}
+              {!readyArea && !comingArea && <AppButton title="Save one" onPress={() => setLayersOpen(true)} />}
+              <Pressable onPress={closeNudge} accessibilityRole="button" accessibilityLabel="Don't remind me" style={styles.nudgeClose}>
+                <Icon name="close" size={20} color={colors.chromeText} strokeWidth={2.4} />
+              </Pressable>
+            </>
+          )}
         </View>
       )}
       {savedAt !== null && !placing && (
@@ -1228,7 +1275,7 @@ const styles = StyleSheet.create({
     ...shadow, position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 8, paddingLeft: 16, paddingRight: 4,
     backgroundColor: colors.chrome, borderRadius: radius.lg,
   },
-  nudgeText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.chromeText },
+  nudgeText: { flex: 1, paddingVertical: 8, fontSize: 15, fontWeight: '600', color: colors.chromeText },
   nudgeClose: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   rideCardTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 25, color: colors.text },
   rideCardSmall: { fontSize: textSize.meta, color: colors.textMuted },
